@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BJ Journal - Professional Trading Journal & Analytics</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            dark: {
+              bg: '#0b0f17',
+              card: '#111827',
+              border: '#1f2937',
+              hover: '#1f293d',
+              oled: '#000000'
+            },
+            profit: '#10b981',
+            loss: '#ef4444'
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4b5563;
+    }
+
+    /* Light Theme Overrides */
+    html.light body {
+      background-color: #f3f4f6 !important;
+      color: #1f2937 !important;
+    }
+    html.light .bg-dark-bg {
+      background-color: #f9fafb !important;
+    }
+    html.light .bg-dark-card {
+      background-color: #ffffff !important;
+      border-color: #e5e7eb !important;
+    }
+    html.light .border-dark-border {
+      border-color: #e5e7eb !important;
+    }
+    html.light .hover\:bg-dark-hover:hover {
+      background-color: #f3f4f6 !important;
+    }
+    html.light .text-white {
+      color: #111827 !important;
+    }
+    html.light .text-gray-400 {
+      color: #6b7280 !important;
+    }
+    html.light input, html.light select, html.light textarea {
+      background-color: #ffffff !important;
+      color: #111827 !important;
+      border-color: #d1d5db !important;
+    }
+
+    /* OLED Theme Mode */
+    html.oled body, body.oled-theme {
+      background-color: #000000 !important;
+    }
+    html.oled .bg-dark-card {
+      background-color: #080808 !important;
+      border-color: #1f1f1f !important;
+    }
+    html.oled header, html.oled aside {
+      background-color: #000000 !important;
+      border-color: #1f1f1f !important;
+    }
+
+    .heatmap-day {
+      aspect-ratio: 1;
+      transition: all 0.2s ease;
+    }
+    .heatmap-day:hover {
+      transform: scale(1.1);
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body class="bg-dark-bg text-gray-100 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- Header Banner -->
+  <header class="sticky top-0 z-40 bg-dark-card/90 backdrop-blur-md border-b border-dark-border px-4 py-3 flex items-center justify-between shadow-lg">
+    <div class="flex items-center space-x-3 sm:space-x-4">
+      <button id="sidebar-toggle" onclick="toggleSidebar()" class="p-2 text-gray-400 hover:text-white hover:bg-dark-hover rounded-lg transition-colors md:hidden">
+        <i class="fa-solid fa-bars text-lg"></i>
+      </button>
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center space-x-2 cursor-pointer" onclick="navigateTo('page-dashboard')">
+        <div class="w-9 h-9 bg-gradient-to-tr from-brand-600 to-indigo-400 rounded-xl flex items-center justify-center shadow-md shadow-brand-500/20">
+          <i class="fa-solid fa-chart-line text-white font-bold text-lg"></i>
+        </div>
+        <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-brand-500 via-indigo-400 to-indigo-300 bg-clip-text text-transparent">
+          BJ Journal <span class="text-xs px-2 py-0.5 rounded bg-brand-500/20 text-brand-500 font-mono border border-brand-500/30">v2.6 Pro</span>
+        </span>
+      </div>
+
+      <!-- Account Switcher Dropdown -->
+      <div class="relative pl-3 border-l border-dark-border hidden sm:block">
+        <div class="flex items-center space-x-2">
+          <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider" data-i18n="accountLabel">Account:</span>
+          <select id="global-account-select" onchange="switchAccount(this.value)" class="bg-dark-bg border border-dark-border text-xs sm:text-sm font-semibold text-brand-400 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-brand-500 cursor-pointer">
+            <!-- Dynamic Accounts -->
+          </select>
+          <button onclick="openAddAccountModal()" class="p-1.5 bg-brand-600/20 hover:bg-brand-600/40 border border-brand-500/30 text-brand-400 rounded-lg text-xs transition-all" title="Add Trading Account">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex items-center space-x-2 sm:space-x-3">
+      <!-- Network Connectivity Indicator -->
+      <div id="net-status-badge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border bg-emerald-500/10 text-emerald-400 border-emerald-500/30">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="net-status-text">Online</span>
+      </div>
+
+      <!-- Quick Language Dropdown -->
+      <div class="flex items-center bg-dark-bg border border-dark-border rounded-lg px-2 py-1">
+        <i class="fa-solid fa-globe text-xs text-gray-400 mr-1.5"></i>
+        <select id="header-lang-select" onchange="changeLanguage(this.value)" class="bg-transparent text-xs text-gray-300 font-medium focus:outline-none cursor-pointer">
+          <option value="en">English</option>
+          <option value="am">አማርኛ (Amharic)</option>
+          <option value="es">Español</option>
+        </select>
+      </div>
+
+      <!-- Quick Add Trade Button -->
+      <button onclick="openAddTradeModal()" class="flex items-center space-x-1.5 bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-md shadow-brand-500/20 active:scale-95">
+        <i class="fa-solid fa-plus text-xs"></i>
+        <span data-i18n="addTradeBtn">+ Trade</span>
+      </button>
+
+      <!-- Theme Switcher Toggle -->
+      <button onclick="quickToggleTheme()" class="p-2 text-gray-400 hover:text-white hover:bg-dark-hover rounded-lg transition-colors" title="Toggle Light/Dark Theme">
+        <i id="theme-toggle-icon" class="fa-solid fa-moon text-sm"></i>
+      </button>
+
+      <!-- Notifications & Reminders Bell -->
+      <div class="relative">
+        <button onclick="toggleNotificationDropdown()" class="p-2 text-gray-400 hover:text-white hover:bg-dark-hover rounded-lg transition-colors relative" title="Reminders & Notifications">
+          <i class="fa-solid fa-bell"></i>
+          <span id="notification-badge" class="hidden absolute top-1 right-1 w-2.5 h-2.5 bg-amber-500 rounded-full border-2 border-dark-card"></span>
+        </button>
+        
+        <div id="notification-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-dark-card border border-dark-border rounded-xl shadow-2xl z-50 p-4">
+          <div class="flex items-center justify-between pb-3 border-b border-dark-border">
+            <h4 class="font-semibold text-sm text-white flex items-center gap-1.5"><i class="fa-solid fa-bell text-amber-400"></i> Reminders & Alerts</h4>
+            <span class="text-xs text-brand-400 cursor-pointer hover:underline" onclick="navigateTo('page-notes'); switchNotesTab('reminders');">View All</span>
+          </div>
+          <div id="notification-list" class="mt-3 space-y-2 text-xs max-h-60 overflow-y-auto">
+            <!-- Dynamic Reminders -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Gear -->
+      <button onclick="navigateTo('page-settings')" class="p-2 text-gray-400 hover:text-white hover:bg-dark-hover rounded-lg transition-colors" title="Settings">
+        <i class="fa-solid fa-gear"></i>
+      </button>
+
+      <div class="w-8 h-8 rounded-full bg-brand-600/30 border border-brand-500/50 flex items-center justify-center font-bold text-xs text-brand-400">
+        BJ
+      </div>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="w-64 bg-dark-card border-r border-dark-border flex flex-col justify-between shrink-0 transition-all duration-300 -translate-x-full md:translate-x-0 fixed md:relative z-30 h-[calc(100vh-61px)]">
+      <nav class="p-4 space-y-1.5 overflow-y-auto">
+        <a href="#" onclick="navigateTo('page-dashboard')" class="nav-item flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors bg-brand-600 text-white" data-page="page-dashboard">
+          <i class="fa-solid fa-border-all w-5 text-center"></i>
+          <span data-i18n="navDashboard">Dashboard</span>
+        </a>
+        <a href="#" onclick="navigateTo('page-add-trade')" class="nav-item flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-dark-hover transition-colors" data-page="page-add-trade">
+          <i class="fa-solid fa-pen-to-square w-5 text-center"></i>
+          <span data-i18n="navLog">Log Executions</span>
+        </a>
+        <a href="#" onclick="navigateTo('page-stats')" class="nav-item flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-dark-hover transition-colors" data-page="page-stats">
+          <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+          <span data-i18n="navAnalytics">Analytics & Edge</span>
+        </a>
+        <a href="#" onclick="navigateTo('page-models')" class="nav-item flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-dark-hover transition-colors" data-page="page-models">
+          <i class="fa-solid fa-sitemap w-5 text-center"></i>
+          <span data-i18n="navModels">Models & Strategies</span>
+        </a>
+        <a href="#" onclick="navigateTo('page-ai')" class="nav-item flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-dark-hover transition-colors" data-page="page-ai">
+          <i class="fa-solid fa-brain text-indigo-400 w-5 text-center"></i>
+          <span class="flex-1" data-i18n="navAi">AI Co-Pilot</span>
+          <span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded border border-indigo-500/30">Gemini</span>
+        </a>
+        <a href="#" onclick="navigateTo('page-notes')" class="nav-item flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-dark-hover transition-colors" data-page="page-notes">
+          <i class="fa-solid fa-book-bookmark w-5 text-center"></i>
+          <span data-i18n="navNotes">Notes & Reminders</span>
+        </a>
+        <a href="#" onclick="navigateTo('page-settings')" class="nav-item flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-dark-hover transition-colors" data-page="page-settings">
+          <i class="fa-solid fa-sliders w-5 text-center"></i>
+          <span data-i18n="navSettings">Settings</span>
+        </a>
+      </nav>
+
+      <!-- Account Summary Footer Badge -->
+      <div class="p-4 border-t border-dark-border m-3 rounded-xl bg-dark-bg/60">
+        <div class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider" data-i18n="currentAccount">CURRENT ACCOUNT</div>
+        <div id="sidebar-account-name" class="font-bold text-sm text-white truncate">Apex Funded 150k</div>
+        <div id="sidebar-account-balance" class="text-xs mono-num font-semibold text-emerald-400 mt-0.5">$150,000.00</div>
+      </div>
+    </aside>
+
+    <!-- Main View Workspace -->
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
+
+      <!-- ================= PAGE 1: DASHBOARD ================= -->
+      <section id="page-dashboard" class="page-view space-y-6">
+        
+        <!-- DASHBOARD ARRIVED REMINDERS BANNER CONTAINER -->
+        <div id="dashboard-reminders-banner" class="hidden bg-amber-500/10 border border-amber-500/30 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-bell text-lg animate-bounce"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-white flex items-center gap-2">
+                <span>Active Arrived Reminder Alert</span>
+                <span id="dashboard-reminder-count" class="text-[10px] bg-amber-500 text-black px-1.5 py-0.2 rounded-full font-bold">1</span>
+              </h4>
+              <p id="dashboard-reminder-text" class="text-xs text-amber-200/90 mt-0.5">Scheduled reminder time reached!</p>
+            </div>
+          </div>
+          <button onclick="navigateTo('page-notes'); switchNotesTab('reminders');" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs rounded-xl transition-all shrink-0">
+            View Reminder Details
+          </button>
+        </div>
+
+        <!-- KPI Header Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-dark-card border border-dark-border p-4 rounded-2xl shadow-sm">
+            <div class="text-xs font-medium text-gray-400 uppercase tracking-wider" data-i18n="kpiBalance">Account Balance</div>
+            <div id="kpi-balance" class="text-2xl font-bold mono-num text-white mt-1">$0.00</div>
+            <div id="kpi-balance-growth" class="text-xs font-semibold text-emerald-400 mt-1 flex items-center gap-1">
+              <i class="fa-solid fa-arrow-up text-[10px]"></i> <span>+0.0%</span>
+            </div>
+          </div>
+
+          <div class="bg-dark-card border border-dark-border p-4 rounded-2xl shadow-sm">
+            <div class="text-xs font-medium text-gray-400 uppercase tracking-wider" data-i18n="kpiPnl">Net Profit / Loss</div>
+            <div id="kpi-pnl" class="text-2xl font-bold mono-num text-emerald-400 mt-1">$0.00</div>
+            <div id="kpi-pnl-rr" class="text-xs font-semibold text-gray-400 mt-1">Total R: +0.0 R</div>
+          </div>
+
+          <div class="bg-dark-card border border-dark-border p-4 rounded-2xl shadow-sm">
+            <div class="text-xs font-medium text-gray-400 uppercase tracking-wider" data-i18n="kpiTrades">Total Executions</div>
+            <div id="kpi-trades" class="text-2xl font-bold mono-num text-white mt-1">0</div>
+            <div id="kpi-avg-trade" class="text-xs font-semibold text-gray-400 mt-1">Avg Trade: $0.00</div>
+          </div>
+
+          <div class="bg-dark-card border border-dark-border p-4 rounded-2xl shadow-sm">
+            <div class="flex justify-between items-center">
+              <div class="text-xs font-medium text-gray-400 uppercase tracking-wider" data-i18n="kpiWinrate">Win Rate</div>
+              <span id="kpi-winrate-text" class="text-xs font-mono font-bold text-brand-400">0%</span>
+            </div>
+            <div id="kpi-winrate-val" class="text-2xl font-bold mono-num text-white mt-1">0.0%</div>
+            <div class="w-full bg-dark-bg rounded-full h-2 mt-2 flex overflow-hidden border border-dark-border">
+              <div id="kpi-win-bar" class="bg-emerald-500 h-full" style="width: 50%;"></div>
+              <div id="kpi-loss-bar" class="bg-rose-500 h-full" style="width: 50%;"></div>
+            </div>
+          </div>
+
+          <div class="bg-dark-card border border-dark-border p-4 rounded-2xl shadow-sm">
+            <div class="text-xs font-medium text-gray-400 uppercase tracking-wider" data-i18n="kpiStreak">Streak Status</div>
+            <div class="flex items-baseline space-x-2 mt-1">
+              <span id="kpi-streak" class="text-2xl font-bold mono-num text-emerald-400">0 W</span>
+              <span class="text-xs text-gray-400 font-medium">Active</span>
+            </div>
+            <div id="kpi-max-streaks" class="text-xs text-gray-400 mt-1">Max W: 0 | Max L: 0</div>
+          </div>
+        </div>
+
+        <!-- Middle Row: Equity Curve Chart & Calendar Heatmap -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-dark-card border border-dark-border p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-bold text-lg text-white">Equity Curve & Growth Trajectory</h3>
+                <p class="text-xs text-gray-400">Cumulative account growth over logged trade history</p>
+              </div>
+              <div class="flex items-center space-x-2">
+                <button onclick="updateChartScale('percentage')" id="btn-scale-pct" class="px-2.5 py-1 text-xs rounded-lg bg-brand-600 text-white font-medium">Growth %</button>
+                <button onclick="updateChartScale('currency')" id="btn-scale-dollar" class="px-2.5 py-1 text-xs rounded-lg bg-dark-bg text-gray-400 hover:text-white font-medium border border-dark-border">Amount</button>
+              </div>
+            </div>
+            <div class="relative w-full h-64 sm:h-80">
+              <canvas id="equityCurveChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Heatmap -->
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-lg text-white">P&L Calendar Heatmap</h3>
+                <span id="heatmap-month-title" class="text-xs font-semibold text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-md border border-brand-500/20">Current Month</span>
+              </div>
+              <p class="text-xs text-gray-400 mb-4">Daily net performance breakdown</p>
+
+              <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-gray-500 mb-2">
+                <div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div>
+              </div>
+
+              <div id="heatmap-grid" class="grid grid-cols-7 gap-1.5">
+                <!-- JS dynamic render -->
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 mt-4 border-t border-dark-border text-xs text-gray-400">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span> Profit</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-rose-500 inline-block"></span> Loss</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-gray-700 inline-block"></span> No Trades</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Executions Table -->
+        <div class="bg-dark-card border border-dark-border p-5 rounded-2xl shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-lg text-white">Recent Trade Executions</h3>
+              <p class="text-xs text-gray-400">Click any trade to view full trade details box and TradingView chart</p>
+            </div>
+            <button onclick="navigateTo('page-stats')" class="text-xs text-brand-400 hover:text-brand-300 font-semibold flex items-center gap-1">
+              <span>View All Log Executions</span> <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-gray-400 uppercase border-b border-dark-border bg-dark-bg/50">
+                <tr>
+                  <th class="p-3">Date & Time</th>
+                  <th class="p-3">Asset Pair</th>
+                  <th class="p-3">Direction</th>
+                  <th class="p-3">Result</th>
+                  <th class="p-3">R:R</th>
+                  <th class="p-3">Net P&L</th>
+                  <th class="p-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-trades" class="divide-y divide-dark-border font-medium">
+                <!-- JS Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 2: ADD / LOG TRADE ================= -->
+      <section id="page-add-trade" class="page-view hidden max-w-5xl mx-auto space-y-6">
+        <div class="flex items-center justify-between border-b border-dark-border pb-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Log Execution Engine</h2>
+            <p class="text-xs text-gray-400">Fast, frictionless trade entry with entry/exit times, updated timeframes, manual P&L and post-close analysis</p>
+          </div>
+          <button onclick="resetTradeForm()" class="px-3 py-1.5 text-xs bg-dark-hover hover:bg-gray-700 text-gray-300 rounded-lg">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Form
+          </button>
+        </div>
+
+        <form id="trade-form" onsubmit="handleTradeSubmit(event)" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-dark-card border border-dark-border p-5 rounded-2xl">
+            <!-- Core Specs & Entry/Exit Timing -->
+            <div class="space-y-4">
+              <h4 class="font-bold text-sm text-brand-400 uppercase tracking-wider">1. Core Specs & Timing</h4>
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Trading Account</label>
+                <select id="tf-account" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                  <!-- JS Populated -->
+                </select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1">Asset Pair / Ticker</label>
+                  <input type="text" id="tf-pair" placeholder="EUR/USD or NQ" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white uppercase focus:border-brand-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1">Position Type</label>
+                  <select id="tf-position" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                    <option value="long">Long 📈</option>
+                    <option value="short">Short 📉</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Entry & Exit Time Fields -->
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1"><i class="fa-solid fa-clock text-indigo-400 mr-1"></i> Entry Time</label>
+                  <input type="time" id="tf-entry-time" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1"><i class="fa-solid fa-clock text-amber-400 mr-1"></i> Exit Time</label>
+                  <input type="time" id="tf-exit-time" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                </div>
+              </div>
+
+              <!-- TIMEFRAMES: 1m, 2m, 3m, 5m, 15m, 1h, 4h -->
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Execution Timeframe</label>
+                <select id="tf-timeframe" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                  <option value="1m">1m Scalp</option>
+                  <option value="2m">2m Micro</option>
+                  <option value="3m">3m Scalp</option>
+                  <option value="5m" selected>5m Execution</option>
+                  <option value="15m">15m Macro</option>
+                  <option value="1h">1h Swing</option>
+                  <option value="4h">4h / Daily</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Execution Metrics -->
+            <div class="space-y-4">
+              <h4 class="font-bold text-sm text-brand-400 uppercase tracking-wider">2. Metrics & Execution</h4>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1">Lot / Contracts</label>
+                  <input type="number" step="0.01" id="tf-lot" placeholder="1.0" required oninput="calculateRiskReward()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white mono-num focus:border-brand-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1">Entry Price</label>
+                  <input type="number" step="0.00001" id="tf-entry" placeholder="1.08500" required oninput="calculateRiskReward()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white mono-num focus:border-brand-500">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1">Stop Loss (SL)</label>
+                  <input type="number" step="0.00001" id="tf-sl" placeholder="1.08300" required oninput="calculateRiskReward()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white mono-num focus:border-brand-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1">Take Profit (TP)</label>
+                  <input type="number" step="0.00001" id="tf-tp" placeholder="1.09100" required oninput="calculateRiskReward()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white mono-num focus:border-brand-500">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1">Exit Price</label>
+                  <input type="number" step="0.00001" id="tf-exit" placeholder="1.09000" required oninput="calculateRiskReward()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white mono-num focus:border-brand-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-400 mb-1">Trade Result</label>
+                  <select id="tf-result" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500" onchange="calculateRiskReward()">
+                    <option value="win">Win 🟢</option>
+                    <option value="loss">Loss 🔴</option>
+                    <option value="breakeven">Breakeven ⚪</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Risk:Reward & Manual Net P&L Box -->
+            <div class="bg-dark-bg border border-dark-border p-4 rounded-xl flex flex-col justify-between space-y-4">
+              <div>
+                <h4 class="font-bold text-xs text-brand-400 uppercase tracking-wider flex items-center justify-between mb-3">
+                  <span>Risk:Reward & Manual P&L</span>
+                  <i class="fa-solid fa-calculator"></i>
+                </h4>
+                
+                <div class="p-3 bg-dark-card border border-dark-border rounded-xl space-y-2">
+                  <div class="flex justify-between items-center text-xs">
+                    <span class="text-gray-400 font-medium">Calculated R:R Ratio:</span>
+                    <span id="calc-rr" class="font-mono text-base font-bold text-indigo-400">0.0 R</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-white mb-1.5 flex items-center justify-between">
+                  <span>Manual Net P&L</span>
+                  <span class="text-[10px] text-gray-400 font-normal">Enter exact return</span>
+                </label>
+                <div class="relative">
+                  <span id="pnl-curr-symbol" class="absolute left-3 top-2.5 text-xs font-mono text-gray-400">$</span>
+                  <input type="number" step="0.01" id="tf-pnl" placeholder="e.g. 150.00 or -50.00" required class="w-full bg-dark-card border border-dark-border rounded-lg pl-7 pr-3 py-2 text-xs text-white font-mono font-bold focus:border-brand-500">
+                </div>
+              </div>
+
+              <p class="text-[10px] text-gray-500 leading-tight">R:R is calculated automatically from Entry/SL/TP. Net P&L is entered manually by you for 100% precision.</p>
+            </div>
+          </div>
+
+          <!-- Strategy, Model & Behavior -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-dark-card border border-dark-border p-5 rounded-2xl">
+            <!-- Setup & Strategy -->
+            <div class="space-y-4">
+              <h4 class="font-bold text-sm text-brand-400 uppercase tracking-wider">3. Setup & Strategy Model</h4>
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Strategy Framework</label>
+                <select id="tf-strategy" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                  <!-- JS Populated from Models -->
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Model / Confluence Type</label>
+                <select id="tf-model" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                  <!-- JS Populated from Strategies -->
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Execution Killzone Session</label>
+                <select id="tf-killzone" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                  <option value="ny_am">NY AM Session (8:30-11:00)</option>
+                  <option value="london_open">London Open (2:00-5:00)</option>
+                  <option value="ny_pm">NY PM Session (13:30-16:00)</option>
+                  <option value="asian">Asian Range (19:00-00:00)</option>
+                  <option value="london_close">London Close (10:00-12:00)</option>
+                  <option value="other">Off-Hours / Other</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Behavior & POST-CLOSE ANALYSIS -->
+            <div class="space-y-4">
+              <h4 class="font-bold text-sm text-brand-400 uppercase tracking-wider">4. Behavior & Post-Close Note</h4>
+              <div>
+                <div class="flex justify-between items-center mb-1">
+                  <label class="text-xs font-semibold text-gray-400">Execution Confidence (1 to 10)</label>
+                  <span id="confidence-val" class="text-xs font-bold font-mono text-brand-400">8 / 10</span>
+                </div>
+                <input type="range" min="1" max="10" value="8" id="tf-confidence" oninput="document.getElementById('confidence-val').innerText = this.value + ' / 10'" class="w-full accent-brand-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Post-Close Behavior</label>
+                <select id="tf-post-behavior-select" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                  <option value="after TP price continue">🎯 after TP price continue</option>
+                  <option value="after TP price reverse">🔄 after TP price reverse</option>
+                  <option value="after SL price continue">🔴 after SL price continue</option>
+                  <option value="after SL price reverse">⚡ after SL price reverse</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Execution Remarks / Notes</label>
+                <input type="text" id="tf-post-behavior" placeholder="e.g. Followed plan 100%, clean liquidity sweep" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: TradingView Screenshot & Remarks -->
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl space-y-4">
+            <h4 class="font-bold text-sm text-brand-400 uppercase tracking-wider">5. Screenshot & Lessons Learned</h4>
+            
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">TradingView Chart Screenshot / Link URL</label>
+              <div class="flex gap-2">
+                <input type="url" id="tf-tv-url" placeholder="https://www.tradingview.com/x/..." class="flex-1 bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Key Trade Lesson</label>
+              <textarea id="tf-remarks" rows="2" placeholder="What key takeaway or rule was reinforced by this trade?" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3 bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-brand-500/20 text-sm transition-all active:scale-[0.99]">
+              <i class="fa-solid fa-floppy-disk mr-2"></i> Save & Commit Trade Execution
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ================= PAGE 3: ADVANCED STATISTICS & EDGE ================= -->
+      <section id="page-stats" class="page-view hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Advanced Edge Analytics & Metrics</h2>
+          <p class="text-xs text-gray-400">Deep quantitative breakdown of execution patterns, post-close behaviors, and historical trade logs</p>
+        </div>
+
+        <!-- Strategy & Model Performance Matrix Table -->
+        <div class="bg-dark-card border border-dark-border p-5 rounded-2xl shadow-sm">
+          <h3 class="font-bold text-base text-white mb-3">Strategy & Model Performance Matrix</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-gray-400 uppercase border-b border-dark-border bg-dark-bg/50">
+                <tr>
+                  <th class="p-3">Model / Strategy</th>
+                  <th class="p-3">Trades</th>
+                  <th class="p-3">Win Rate</th>
+                  <th class="p-3">Avg R:R</th>
+                  <th class="p-3">Net P&L</th>
+                  <th class="p-3">Expectancy ($/trade)</th>
+                </tr>
+              </thead>
+              <tbody id="matrix-table-body" class="divide-y divide-dark-border font-medium">
+                <!-- JS Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Post-Close Behavior Analysis Card -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="md:col-span-2 bg-dark-card border border-dark-border p-5 rounded-2xl shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-base text-white">Post-Close Behavior Analysis</h3>
+                <p class="text-xs text-gray-400">Evaluating post TP / SL market continuation & reversal behavior</p>
+              </div>
+              <span class="text-xs font-mono bg-brand-500/10 text-brand-400 px-2.5 py-1 rounded border border-brand-500/20">Behavior Count</span>
+            </div>
+            
+            <div id="post-close-behavior-list" class="space-y-3 mt-4">
+              <!-- Dynamically populated post close metrics -->
+            </div>
+          </div>
+
+          <!-- Outliers Card -->
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl flex flex-col justify-between space-y-3">
+            <h3 class="font-bold text-sm text-white">Execution Outliers</h3>
+            <div class="p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+              <div class="text-[10px] text-emerald-400 font-bold uppercase">🏆 Best Win</div>
+              <div id="outlier-best-pair" class="text-sm font-bold text-white mt-1">-</div>
+              <div id="outlier-best-pnl" class="text-xs font-mono font-bold text-emerald-400">+$0.00</div>
+            </div>
+
+            <div class="p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl">
+              <div class="text-[10px] text-rose-400 font-bold uppercase">⚠️ Biggest Drawdown</div>
+              <div id="outlier-worst-pair" class="text-sm font-bold text-white mt-1">-</div>
+              <div id="outlier-worst-pnl" class="text-xs font-mono font-bold text-rose-400">-$0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row: ICT Session Performance & Day-of-Week Distribution -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl shadow-sm">
+            <h3 class="font-bold text-base text-white">ICT Session / Killzone Profitability</h3>
+            <p class="text-xs text-gray-400 mb-4">P&L distribution across key session liquidity windows</p>
+            <div class="relative w-full h-64">
+              <canvas id="killzoneChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl shadow-sm">
+            <h3 class="font-bold text-base text-white">Day-of-Week Performance Distribution</h3>
+            <p class="text-xs text-gray-400 mb-4">Identifying high-expectancy trading days</p>
+            <div class="relative w-full h-64">
+              <canvas id="dayOfWeekChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- FULL HISTORICAL TRADE EXECUTIONS LOG TABLE -->
+        <div class="bg-dark-card border border-dark-border p-5 rounded-2xl shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-lg text-white">Full Historical Trade Executions Log</h3>
+              <p class="text-xs text-gray-400">Click any saved trade to open trade main date/info and TradingView chart link</p>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="text" id="analytics-search-input" onkeyup="filterAnalyticsTrades()" placeholder="Search pair, strategy, behavior..." class="bg-dark-bg border border-dark-border text-xs rounded-lg px-3 py-1.5 text-white focus:outline-none focus:border-brand-500">
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-gray-400 uppercase border-b border-dark-border bg-dark-bg/50">
+                <tr>
+                  <th class="p-3">Account</th>
+                  <th class="p-3">Date & Times</th>
+                  <th class="p-3">Pair</th>
+                  <th class="p-3">Pos</th>
+                  <th class="p-3">Result</th>
+                  <th class="p-3">R:R</th>
+                  <th class="p-3">Net P&L</th>
+                  <th class="p-3">Post-Close Behavior</th>
+                  <th class="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="analytics-full-trades-body" class="divide-y divide-dark-border font-medium">
+                <!-- Dynamic Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 4: MODELS & STRATEGIES ================= -->
+      <section id="page-models" class="page-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-border pb-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Models & Strategies Repository</h2>
+            <p class="text-xs text-gray-400">Manage trading setups, entry rules, and playbook guidelines with full editing capabilities</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openModelModal('model')" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> Add Model
+            </button>
+            <button onclick="openModelModal('strategy')" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> Add Strategy
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                <i class="fa-solid fa-layer-group text-brand-400"></i> Setup Models
+              </h3>
+              <span id="model-count-badge" class="text-xs px-2 py-0.5 rounded bg-dark-hover text-gray-300">0 Active</span>
+            </div>
+            <div id="models-container" class="space-y-4">
+              <!-- JS Populated Cards -->
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                <i class="fa-solid fa-chess text-indigo-400"></i> Playbook Strategies
+              </h3>
+              <span id="strategy-count-badge" class="text-xs px-2 py-0.5 rounded bg-dark-hover text-gray-300">0 Active</span>
+            </div>
+            <div id="strategies-container" class="space-y-4">
+              <!-- JS Populated Cards -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 5: AI TRADING ASSISTANT ================= -->
+      <section id="page-ai" class="page-view hidden space-y-6 h-[calc(100vh-100px)] flex flex-col">
+        <div class="flex items-center justify-between border-b border-dark-border pb-4 shrink-0">
+          <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-brain text-indigo-400"></i> BJ Journal AI Co-Pilot
+            </h2>
+            <p class="text-xs text-gray-400">Context-aware co-pilot trained on your current logged executions, strategy win rates, and post-close metrics</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="ai-net-status" class="text-xs bg-emerald-500/10 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/30 flex items-center gap-1.5 font-mono">
+              <i class="fa-solid fa-bolt text-emerald-400"></i> Gemini 3 Flash Live API
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button onclick="useAiPrompt('What is my win rate in NY AM vs London Open, and where is my highest edge?')" class="text-xs bg-dark-card border border-dark-border hover:border-brand-500 px-3 py-1.5 rounded-lg text-gray-300 transition-all">
+            📊 NY AM vs London Edge?
+          </button>
+          <button onclick="useAiPrompt('Analyze my post-close behaviors e.g. after TP continue vs reverse.')" class="text-xs bg-dark-card border border-dark-border hover:border-brand-500 px-3 py-1.5 rounded-lg text-gray-300 transition-all">
+            🧠 Analyze Post-Close Continuation & Reversals
+          </button>
+          <button onclick="useAiPrompt('How can I optimize my Risk-to-Reward ratio on my ICT Silver Bullet trades?')" class="text-xs bg-dark-card border border-dark-border hover:border-brand-500 px-3 py-1.5 rounded-lg text-gray-300 transition-all">
+            🎯 Optimize Silver Bullet R:R
+          </button>
+        </div>
+
+        <div id="ai-chat-window" class="flex-1 bg-dark-card border border-dark-border rounded-2xl p-4 overflow-y-auto space-y-4 font-sans text-xs sm:text-sm">
+          <div class="flex gap-3">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center shrink-0 text-indigo-300 font-bold">
+              AI
+            </div>
+            <div class="bg-dark-bg border border-dark-border p-3.5 rounded-2xl max-w-2xl text-gray-200 leading-relaxed space-y-2">
+              <p>Hello! I am your <strong>BJ Journal AI Co-Pilot</strong>, powered by <strong>Gemini 3 Flash</strong>.</p>
+              <p>When connected to the internet, I analyze your live journal data—including your account growth, win rates across models, ICT killzone distributions, and post-close continuation habits—to answer all your queries with exact statistical depth.</p>
+              <p class="text-xs text-gray-400 italic">Try clicking one of the quick prompts above or type any question below!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="shrink-0 flex gap-2">
+          <input type="text" id="ai-input" placeholder="Ask your AI co-pilot about your trading stats, psychology, or setups..." onkeydown="if(event.key === 'Enter') sendAiMessage()" class="flex-1 bg-dark-card border border-dark-border rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-brand-500">
+          <button id="ai-send-btn" onclick="sendAiMessage()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-indigo-500/20 flex items-center gap-2">
+            <span>Send</span>
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 6: NOTES, LESSONS & REMINDERS HUB ================= -->
+      <section id="page-notes" class="page-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-border pb-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Notes, Lessons & Reminders Hub</h2>
+            <p class="text-xs text-gray-400">Maintain trading debriefs, playbooks, rules, and track scheduled market reminders</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAddNoteModal()" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-plus"></i> New Note
+            </button>
+            <button onclick="openAddReminderModal()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-bell"></i> Set Reminder
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs Navigation for Notes / Rules / Reminders -->
+        <div class="flex border-b border-dark-border space-x-6 text-sm">
+          <button id="tab-btn-notes" onclick="switchNotesTab('notes')" class="pb-2.5 font-bold border-b-2 border-brand-500 text-brand-400 flex items-center gap-2">
+            <i class="fa-solid fa-book"></i> Trading Notes & Lessons (<span id="notes-tab-count">0</span>)
+          </button>
+          <button id="tab-btn-reminders" onclick="switchNotesTab('reminders')" class="pb-2.5 font-medium text-gray-400 hover:text-white flex items-center gap-2">
+            <i class="fa-solid fa-clock"></i> Scheduled Market Reminders (<span id="reminders-tab-count">0</span>)
+          </button>
+        </div>
+
+        <!-- Notes Sub-View -->
+        <div id="notes-tab-content" class="space-y-4">
+          <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Dynamic Notes Cards -->
+          </div>
+        </div>
+
+        <!-- Reminders Sub-View -->
+        <div id="reminders-tab-content" class="hidden space-y-4">
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl">
+            <h3 class="font-bold text-base text-white mb-2">Scheduled Market Reminders & Economic News Alerts</h3>
+            <p class="text-xs text-gray-400 mb-4">Set specific date & time alerts for high-impact CPI/FOMC releases, killzone open timers, or daily debrief reminders.</p>
+            
+            <div id="reminders-list" class="space-y-3">
+              <!-- Dynamic Reminders List -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 7: SETTINGS & PREFERENCES ================= -->
+      <section id="page-settings" class="page-view hidden space-y-6 max-w-4xl mx-auto">
+        <div class="border-b border-dark-border pb-4">
+          <h2 class="text-2xl font-bold text-white">System Settings & Data Control</h2>
+          <p class="text-xs text-gray-400">Configure themes, accounts, language defaults, backup, and restore options</p>
+        </div>
+
+        <div class="space-y-6">
+          <!-- Account Management -->
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-base text-white">Trading Accounts</h3>
+                <p class="text-xs text-gray-400">Manage multiple funded or demo accounts</p>
+              </div>
+              <button onclick="openAddAccountModal()" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold">
+                + Add Account
+              </button>
+            </div>
+            
+            <div id="settings-accounts-list" class="space-y-3">
+              <!-- Dynamic Account Cards -->
+            </div>
+          </div>
+
+          <!-- Theme & Language Options -->
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl space-y-4">
+            <h3 class="font-bold text-base text-white">Appearance & Localization</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Color Theme Mode</label>
+                <select id="settings-theme-select" onchange="setThemeMode(this.value)" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                  <option value="dark">Dark Theme (Default)</option>
+                  <option value="oled">Pure OLED Pitch Black</option>
+                  <option value="light">Light Theme</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">Interface Language</label>
+                <select id="settings-lang-select" onchange="changeLanguage(this.value)" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+                  <option value="en">English (US)</option>
+                  <option value="am">አማርኛ (Amharic)</option>
+                  <option value="es">Español (Spanish)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Backup, Export & Reset -->
+          <div class="bg-dark-card border border-dark-border p-5 rounded-2xl space-y-4">
+            <h3 class="font-bold text-base text-white">Data Management & Local Backups</h3>
+            <p class="text-xs text-gray-400">All your data is saved locally on your browser. Export or import JSON backups anytime.</p>
+
+            <div class="flex flex-wrap gap-3">
+              <button onclick="exportJournalData()" class="px-4 py-2.5 bg-brand-600/20 hover:bg-brand-600/30 border border-brand-500/40 text-brand-300 font-semibold text-xs rounded-xl flex items-center gap-2">
+                <i class="fa-solid fa-download"></i> Export Journal Backup (JSON)
+              </button>
+
+              <label class="px-4 py-2.5 bg-dark-bg hover:bg-dark-hover border border-dark-border text-gray-300 font-semibold text-xs rounded-xl flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-upload"></i> Restore Backup (JSON)
+                <input type="file" accept=".json" onchange="importJournalData(event)" class="hidden">
+              </label>
+
+              <button onclick="resetAllDataToDefault()" class="px-4 py-2.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-semibold text-xs rounded-xl flex items-center gap-2 ml-auto">
+                <i class="fa-solid fa-trash-arrow-up"></i> Reset Sample Data
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODALS & OVERLAYS ================= -->
+  
+  <!-- Trade Details View & TradingView Chart Modal -->
+  <div id="modal-trade-detail" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-dark-card border border-dark-border w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-4 border-b border-dark-border flex items-center justify-between bg-dark-bg/60">
+        <div class="flex items-center space-x-3">
+          <span id="td-modal-result-badge" class="px-2.5 py-1 rounded text-xs font-bold uppercase">WIN</span>
+          <h3 id="td-modal-title" class="font-bold text-lg text-white">EUR/USD - Long</h3>
+          <span id="td-modal-date" class="text-xs text-gray-400 mono-num">2026-08-14 09:15</span>
+        </div>
+        <button onclick="closeModal('modal-trade-detail')" class="p-1.5 text-gray-400 hover:text-white rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-6">
+        <!-- Quick Stats Banner -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-dark-bg p-3 rounded-xl border border-dark-border">
+            <span class="text-[10px] text-gray-400 uppercase font-semibold">Net P&L</span>
+            <div id="td-modal-pnl" class="text-lg font-bold font-mono text-emerald-400">+$250.00</div>
+          </div>
+          <div class="bg-dark-bg p-3 rounded-xl border border-dark-border">
+            <span class="text-[10px] text-gray-400 uppercase font-semibold">Risk : Reward</span>
+            <div id="td-modal-rr" class="text-lg font-bold font-mono text-indigo-400">1:2.5 R</div>
+          </div>
+          <div class="bg-dark-bg p-3 rounded-xl border border-dark-border">
+            <span class="text-[10px] text-gray-400 uppercase font-semibold">Timeframe & Killzone</span>
+            <div id="td-modal-tf" class="text-sm font-bold text-white mt-1">5m | NY AM</div>
+          </div>
+          <div class="bg-dark-bg p-3 rounded-xl border border-dark-border">
+            <span class="text-[10px] text-gray-400 uppercase font-semibold">Strategy Model</span>
+            <div id="td-modal-strategy" class="text-sm font-bold text-white mt-1">ICT Silver Bullet</div>
+          </div>
+        </div>
+
+        <!-- Prices Specs -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-dark-bg/40 p-4 rounded-xl border border-dark-border text-xs font-mono">
+          <div><span class="text-gray-500 block">Lot Size:</span> <span id="td-modal-lot" class="font-bold text-white">1.0</span></div>
+          <div><span class="text-gray-500 block">Entry Price:</span> <span id="td-modal-entry" class="font-bold text-white">1.08500</span></div>
+          <div><span class="text-gray-500 block">Stop Loss:</span> <span id="td-modal-sl" class="font-bold text-rose-400">1.08300</span></div>
+          <div><span class="text-gray-500 block">Take Profit:</span> <span id="td-modal-tp" class="font-bold text-emerald-400">1.09000</span></div>
+          <div><span class="text-gray-500 block">Exit Price:</span> <span id="td-modal-exit" class="font-bold text-white">1.08950</span></div>
+        </div>
+
+        <!-- Behavior & Remarks -->
+        <div class="space-y-3">
+          <div class="bg-dark-bg p-3.5 rounded-xl border border-dark-border">
+            <span class="text-xs font-semibold text-brand-400 uppercase block mb-1">Post-Close Behavior</span>
+            <p id="td-modal-post-behavior" class="text-xs text-gray-200">🎯 after TP price continue</p>
+          </div>
+
+          <div class="bg-dark-bg p-3.5 rounded-xl border border-dark-border">
+            <span class="text-xs font-semibold text-brand-400 uppercase block mb-1">Remarks & Key Lesson Learned</span>
+            <p id="td-modal-remarks" class="text-xs text-gray-300 italic">"Entered after displacement FVG was formed."</p>
+          </div>
+        </div>
+
+        <!-- Chart Screenshot Box -->
+        <div id="td-modal-chart-container" class="space-y-2">
+          <span class="text-xs font-semibold text-gray-400 uppercase block">TradingView Chart Screenshot</span>
+          <div id="td-modal-chart-preview" class="w-full bg-dark-bg border border-dark-border rounded-xl p-4 text-center text-xs text-gray-500">
+            No chart screenshot link provided.
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-dark-border bg-dark-bg/60 flex justify-end gap-2">
+        <button id="td-modal-delete-btn" class="px-4 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-bold text-xs rounded-xl border border-rose-500/30">
+          Delete Trade
+        </button>
+        <button onclick="closeModal('modal-trade-detail')" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs rounded-xl">
+          Close Window
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Trading Account Modal -->
+  <div id="modal-add-account" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-dark-card border border-dark-border w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <h3 class="font-bold text-base text-white">Add Trading Account</h3>
+        <button onclick="closeModal('modal-add-account')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleAddAccountSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Account Name</label>
+          <input type="text" id="modal-acc-name" placeholder="e.g. Apex Funded $150k" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 mb-1">Starting Balance</label>
+            <input type="number" step="100" id="modal-acc-balance" placeholder="150000" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white font-mono focus:border-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 mb-1">Currency</label>
+            <select id="modal-acc-curr" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+              <option value="$">USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs shadow-md">
+          Create Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add/Edit Model or Strategy Modal -->
+  <div id="modal-add-model" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-dark-card border border-dark-border w-full max-w-lg rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <h3 id="modal-model-title" class="font-bold text-base text-white">Add Model</h3>
+        <button onclick="closeModal('modal-add-model')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleModelSubmit(event)" class="space-y-4">
+        <input type="hidden" id="modal-model-type" value="model">
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Name / Title</label>
+          <input type="text" id="modal-model-name" placeholder="e.g. ICT Silver Bullet" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Description & Core Logic</label>
+          <textarea id="modal-model-desc" rows="3" placeholder="Explain entry criteria, liquidity sweeps, displaced FVG logic..." required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Entry Checklist Rules (1 per line)</label>
+          <textarea id="modal-model-rules" rows="3" placeholder="Rule 1: HTF Trend alignment&#10;Rule 2: Liquidity pool swept&#10;Rule 3: 5m FVG Entry" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500 font-mono"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs shadow-md">
+          Save Playbook Entry
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Note Modal -->
+  <div id="modal-add-note" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-dark-card border border-dark-border w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <h3 class="font-bold text-base text-white">Create Trading Note</h3>
+        <button onclick="closeModal('modal-add-note')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleNoteSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Note Title</label>
+          <input type="text" id="modal-note-title" placeholder="e.g. Weekly Market Outlook" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Category</label>
+          <select id="modal-note-cat" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+            <option value="lesson">Key Lesson</option>
+            <option value="debrief">Daily Debrief</option>
+            <option value="psychology">Psychology Rule</option>
+            <option value="general">General Note</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Content</label>
+          <textarea id="modal-note-content" rows="4" placeholder="Type note details or takeaways..." required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs shadow-md">
+          Save Note
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Reminder Modal -->
+  <div id="modal-add-reminder" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-dark-card border border-dark-border w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <h3 class="font-bold text-base text-white">Set Scheduled Market Reminder</h3>
+        <button onclick="closeModal('modal-add-reminder')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleReminderSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Reminder Title</label>
+          <input type="text" id="modal-rem-title" placeholder="e.g. High Impact US CPI Release" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 mb-1">Target Date</label>
+            <input type="date" id="modal-rem-date" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 mb-1">Target Time</label>
+            <input type="time" id="modal-rem-time" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Notes / Action Prompt</label>
+          <input type="text" id="modal-rem-note" placeholder="Close all NY positions before release..." class="w-full bg-dark-bg border border-dark-border rounded-lg p-2.5 text-xs text-white focus:border-brand-500">
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs shadow-md">
+          Set Alert Reminder
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= APPLICATION JAVASCRIPT ENGINE ================= -->
+  <script>
+    // DEFAULT STATE WITH RICH INITIAL TRADING DATA
+    const DEFAULT_DATA = {
+      accounts: [
+        { id: 'acc-1', name: 'Apex Funded $150k', balance: 154250.00, initialBalance: 150000.00, currency: '$' },
+        { id: 'acc-2', name: 'Personal Swing Account', balance: 26800.00, initialBalance: 25000.00, currency: '$' }
+      ],
+      currentAccountId: 'acc-1',
+      trades: [
+        {
+          id: 'trade-101',
+          accountId: 'acc-1',
+          dateTime: '2026-08-14T09:30',
+          entryTime: '09:30',
+          exitTime: '10:15',
+          pair: 'EUR/USD',
+          position: 'long',
+          timeframe: '5m',
+          lot: 2.0,
+          entry: 1.08500,
+          sl: 1.08350,
+          tp: 1.08950,
+          exit: 1.08950,
+          result: 'win',
+          pnl: 900.00,
+          rr: 3.0,
+          strategy: 'ICT Silver Bullet',
+          model: 'Fair Value Gap (FVG)',
+          killzone: 'ny_am',
+          confidence: 9,
+          postBehavior: 'after TP price continue',
+          remarks: 'Entered off 5m displacement FVG during 9:30 open sweep.',
+          tvUrl: 'https://www.tradingview.com'
+        },
+        {
+          id: 'trade-102',
+          accountId: 'acc-1',
+          dateTime: '2026-08-13T03:15',
+          entryTime: '03:15',
+          exitTime: '04:00',
+          pair: 'GBP/USD',
+          position: 'short',
+          timeframe: '3m',
+          lot: 1.5,
+          entry: 1.27200,
+          sl: 1.27400,
+          tp: 1.26700,
+          exit: 1.27400,
+          result: 'loss',
+          pnl: -300.00,
+          rr: 2.5,
+          strategy: 'Liquidity Sweep',
+          model: 'Order Block (OB)',
+          killzone: 'london_open',
+          confidence: 7,
+          postBehavior: 'after SL price reverse',
+          remarks: 'Stopped out during London news spike before reversing down.',
+          tvUrl: ''
+        },
+        {
+          id: 'trade-103',
+          accountId: 'acc-1',
+          dateTime: '2026-08-12T10:00',
+          entryTime: '10:00',
+          exitTime: '11:10',
+          pair: 'NQ',
+          position: 'long',
+          timeframe: '1m',
+          lot: 3.0,
+          entry: 19850.00,
+          sl: 19820.00,
+          tp: 19940.00,
+          exit: 19940.00,
+          result: 'win',
+          pnl: 2700.00,
+          rr: 3.0,
+          strategy: 'ICT Silver Bullet',
+          model: 'Fair Value Gap (FVG)',
+          killzone: 'ny_am',
+          confidence: 10,
+          postBehavior: 'after TP price continue',
+          remarks: 'Clean 10:00 Silver Bullet delivery into BSL.',
+          tvUrl: ''
+        },
+        {
+          id: 'trade-104',
+          accountId: 'acc-1',
+          dateTime: '2026-08-11T14:00',
+          entryTime: '14:00',
+          exitTime: '14:45',
+          pair: 'EUR/USD',
+          position: 'short',
+          timeframe: '5m',
+          lot: 1.0,
+          entry: 1.08800,
+          sl: 1.08950,
+          tp: 1.08500,
+          exit: 1.08500,
+          result: 'win',
+          pnl: 950.00,
+          rr: 2.0,
+          strategy: 'Session Judas Swing',
+          model: 'Breaker Block',
+          killzone: 'ny_pm',
+          confidence: 8,
+          postBehavior: 'after TP price reverse',
+          remarks: 'NY PM Judas expansion into daily S&D.',
+          tvUrl: ''
+        }
+      ],
+      models: [
+        { id: 'm-1', name: 'ICT Silver Bullet', type: 'model', desc: '10:00-11:00 AM NY AM window displacement setup entering inside 1m/3m/5m FVG.', rules: ['Sweep Session High/Low', 'Market Structure Shift (MSS)', 'Entry inside displacement FVG'] },
+        { id: 'm-2', name: 'Liquidity Sweep', type: 'model', desc: 'Asian / London high or low sweep taking out stops before aggressive reversal.', rules: ['Wait for Asia/London High or Low sweep', 'Look for SMT Divergence', 'Enter on MSS Breaker'] }
+      ],
+      strategies: [
+        { id: 's-1', name: 'Fair Value Gap (FVG)', type: 'strategy', desc: '3-candle imbalance pattern after strong impulsive displacement.', rules: ['Imbalance candle body', 'Confluence with OTE 0.618/0.705', 'Target opposing liquidity'] },
+        { id: 's-2', name: 'Order Block (OB)', type: 'strategy', desc: 'Last down candle prior to up move that breaks structure.', rules: ['Must create new structural high/low', 'Body must hold on retest'] }
+      ],
+      notes: [
+        { id: 'n-1', title: 'Patience at NY Open', cat: 'psychology', content: 'Never rush into the 9:30 open candle. Always wait for liquidity to sweep first before looking for displacement.', date: '2026-08-12' },
+        { id: 'n-2', title: 'Risk Management Rule', cat: 'lesson', content: 'Maximum loss per trade is strictly 1% of account balance. Cut losses immediately without moving SL.', date: '2026-08-10' }
+      ],
+      reminders: [
+        { id: 'r-1', title: 'US CPI Release Alert', date: '2026-08-18', time: '08:30', note: 'Avoid taking trades 15 minutes before news!', status: 'pending' }
+      ],
+      settings: {
+        theme: 'dark',
+        lang: 'en'
+      }
+    };
+
+    // LOCAL STORAGE STATE HOLDER
+    let appData = JSON.parse(localStorage.getItem('bj_journal_pro_data')) || DEFAULT_DATA;
+
+    // SAVE STATE TO LOCAL STORAGE
+    function saveState() {
+      localStorage.setItem('bj_journal_pro_data', JSON.stringify(appData));
+      renderAll();
+    }
+
+    // CHART INSTANCES
+    let equityChartInstance = null;
+    let killzoneChartInstance = null;
+    let dayOfWeekChartInstance = null;
+    let chartScaleType = 'percentage';
+
+    // ON DOM LOAD INITIALIZATION
+    window.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      setupNetworkStatusListener();
+      startReminderChecker();
+    });
+
+    function initApp() {
+      applyTheme(appData.settings.theme || 'dark');
+      populateAccountSelectors();
+      updateSidebarAccountBadge();
+      populateDropdownsForTrades();
+      renderAll();
+    }
+
+    // NETWORK STATUS LISTENER
+    function setupNetworkStatusListener() {
+      const netBadge = document.getElementById('net-status-badge');
+      const netText = document.getElementById('net-status-text');
+      const aiNetStatus = document.getElementById('ai-net-status');
+
+      function updateOnlineStatus() {
+        if (navigator.onLine) {
+          if (netBadge) {
+            netBadge.className = "hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
+            netText.innerText = "Online";
+          }
+          if (aiNetStatus) {
+            aiNetStatus.className = "text-xs bg-emerald-500/10 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/30 flex items-center gap-1.5 font-mono";
+            aiNetStatus.innerHTML = '<i class="fa-solid fa-bolt text-emerald-400"></i> Gemini 3 Flash Live API';
+          }
+        } else {
+          if (netBadge) {
+            netBadge.className = "hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border bg-amber-500/10 text-amber-400 border-amber-500/30";
+            netText.innerText = "Offline Mode";
+          }
+          if (aiNetStatus) {
+            aiNetStatus.className = "text-xs bg-amber-500/10 text-amber-300 px-3 py-1 rounded-full border border-amber-500/30 flex items-center gap-1.5 font-mono";
+            aiNetStatus.innerHTML = '<i class="fa-solid fa-wifi text-amber-400"></i> Waiting for Network...';
+          }
+        }
+      }
+
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+      updateOnlineStatus();
+    }
+
+    // PAGE NAVIGATION
+    function navigateTo(pageId) {
+      document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+      const targetPage = document.getElementById(pageId);
+      if (targetPage) targetPage.classList.remove('hidden');
+
+      // Update sidebar highlight
+      document.querySelectorAll('.nav-item').forEach(item => {
+        if (item.getAttribute('data-page') === pageId) {
+          item.classList.add('bg-brand-600', 'text-white');
+          item.classList.remove('text-gray-400', 'hover:bg-dark-hover');
+        } else {
+          item.classList.remove('bg-brand-600', 'text-white');
+          item.classList.add('text-gray-400', 'hover:bg-dark-hover');
+        }
+      });
+
+      // Close mobile sidebar if open
+      if (window.innerWidth < 768) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+      }
+
+      // Re-render specific page charts
+      if (pageId === 'page-dashboard') renderEquityChart();
+      if (pageId === 'page-stats') renderAnalyticsCharts();
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.toggle('-translate-x-full');
+    }
+
+    // ACCOUNT SWITCHING
+    function getCurrentAccount() {
+      return appData.accounts.find(a => a.id === appData.currentAccountId) || appData.accounts[0];
+    }
+
+    function switchAccount(accId) {
+      appData.currentAccountId = accId;
+      saveState();
+    }
+
+    function populateAccountSelectors() {
+      const globalSelect = document.getElementById('global-account-select');
+      const tfAccountSelect = document.getElementById('tf-account');
+      
+      let optionsHtml = '';
+      appData.accounts.forEach(acc => {
+        const selected = acc.id === appData.currentAccountId ? 'selected' : '';
+        optionsHtml += `<option value="${acc.id}" ${selected}>${acc.name} (${acc.currency}${acc.balance.toLocaleString()})</option>`;
+      });
+
+      if (globalSelect) globalSelect.innerHTML = optionsHtml;
+      if (tfAccountSelect) tfAccountSelect.innerHTML = optionsHtml;
+    }
+
+    function updateSidebarAccountBadge() {
+      const currentAcc = getCurrentAccount();
+      document.getElementById('sidebar-account-name').innerText = currentAcc.name;
+      document.getElementById('sidebar-account-balance').innerText = `${currentAcc.currency}${currentAcc.balance.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+      
+      const pnlSymbol = document.getElementById('pnl-curr-symbol');
+      if (pnlSymbol) pnlSymbol.innerText = currentAcc.currency;
+    }
+
+    // RENDER ALL VIEWS
+    function renderAll() {
+      populateAccountSelectors();
+      updateSidebarAccountBadge();
+      renderDashboard();
+      renderAnalytics();
+      renderModelsAndStrategies();
+      renderNotesAndReminders();
+      renderSettingsAccountList();
+    }
+
+    // RENDER DASHBOARD
+    function renderDashboard() {
+      const currentAcc = getCurrentAccount();
+      const accountTrades = appData.trades.filter(t => t.accountId === currentAcc.id);
+
+      // Calculations
+      let totalPnl = 0;
+      let totalRR = 0;
+      let wins = 0;
+      let losses = 0;
+      let currentStreak = 0;
+      let streakType = 'W';
+      let maxW = 0;
+      let maxL = 0;
+
+      accountTrades.forEach(t => {
+        totalPnl += parseFloat(t.pnl || 0);
+        totalRR += parseFloat(t.rr || 0);
+        if (t.result === 'win') wins++;
+        if (t.result === 'loss') losses++;
+      });
+
+      const totalTrades = accountTrades.length;
+      const winRate = totalTrades > 0 ? ((wins / totalTrades) * 100).toFixed(1) : '0.0';
+      const avgTrade = totalTrades > 0 ? (totalPnl / totalTrades).toFixed(2) : '0.00';
+      const growthPct = currentAcc.initialBalance > 0 ? ((totalPnl / currentAcc.initialBalance) * 100).toFixed(1) : '0.0';
+
+      // Streaks
+      let tempW = 0, tempL = 0;
+      accountTrades.forEach(t => {
+        if (t.result === 'win') {
+          tempW++; tempL = 0;
+          if (tempW > maxW) maxW = tempW;
+        } else if (t.result === 'loss') {
+          tempL++; tempW = 0;
+          if (tempL > maxL) maxL = tempL;
+        }
+      });
+
+      if (accountTrades.length > 0) {
+        const lastTrade = accountTrades[accountTrades.length - 1];
+        streakType = lastTrade.result === 'win' ? 'W' : 'L';
+        let count = 0;
+        for (let i = accountTrades.length - 1; i >= 0; i--) {
+          if (accountTrades[i].result === (lastTrade.result === 'win' ? 'win' : 'loss')) count++;
+          else break;
+        }
+        currentStreak = count;
+      }
+
+      // DOM Updates
+      document.getElementById('kpi-balance').innerText = `${currentAcc.currency}${currentAcc.balance.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+      document.getElementById('kpi-balance-growth').innerHTML = `<i class="fa-solid fa-arrow-${growthPct >= 0 ? 'up' : 'down'} text-[10px]"></i> <span>${growthPct >= 0 ? '+' : ''}${growthPct}%</span>`;
+      document.getElementById('kpi-balance-growth').className = `text-xs font-semibold mt-1 flex items-center gap-1 ${growthPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('kpi-pnl').innerText = `${totalPnl >= 0 ? '+' : ''}${currentAcc.currency}${totalPnl.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+      document.getElementById('kpi-pnl').className = `text-2xl font-bold mono-num mt-1 ${totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('kpi-pnl-rr').innerText = `Total R: ${totalRR >= 0 ? '+' : ''}${totalRR.toFixed(1)} R`;
+
+      document.getElementById('kpi-trades').innerText = totalTrades;
+      document.getElementById('kpi-avg-trade').innerText = `Avg Trade: ${currentAcc.currency}${avgTrade}`;
+
+      document.getElementById('kpi-winrate-val').innerText = `${winRate}%`;
+      document.getElementById('kpi-winrate-text').innerText = `${wins}W / ${losses}L`;
+      document.getElementById('kpi-win-bar').style.width = `${winRate}%`;
+      document.getElementById('kpi-loss-bar').style.width = `${100 - winRate}%`;
+
+      document.getElementById('kpi-streak').innerText = `${currentStreak} ${streakType}`;
+      document.getElementById('kpi-streak').className = `text-2xl font-bold mono-num ${streakType === 'W' ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('kpi-max-streaks').innerText = `Max W: ${maxW} | Max L: ${maxL}`;
+
+      // Render Dashboard Recent Executions Table
+      renderRecentTradesTable(accountTrades);
+      renderHeatmap(accountTrades);
+      renderEquityChart();
+    }
+
+    // RENDER RECENT TRADES TABLE
+    function renderRecentTradesTable(accountTrades) {
+      const tbody = document.getElementById('dashboard-recent-trades');
+      if (!tbody) return;
+
+      const recent = [...accountTrades].reverse().slice(0, 5);
+      if (recent.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-500">No trade executions logged yet. Click "+ Trade" to record your first execution.</td></tr>`;
+        return;
+      }
+
+      let html = '';
+      recent.forEach(t => {
+        const isWin = t.result === 'win';
+        const isLoss = t.result === 'loss';
+        const badgeClass = isWin ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : (isLoss ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' : 'bg-gray-500/20 text-gray-300 border-gray-500/30');
+
+        html += `
+          <tr class="hover:bg-dark-hover/50 cursor-pointer transition-colors" onclick="openTradeDetailModal('${t.id}')">
+            <td class="p-3 font-mono text-gray-300">${t.dateTime.replace('T', ' ')}</td>
+            <td class="p-3 font-bold text-white uppercase">${t.pair}</td>
+            <td class="p-3 uppercase text-xs font-semibold ${t.position === 'long' ? 'text-emerald-400' : 'text-rose-400'}">${t.position}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeClass}">${t.result.toUpperCase()}</span></td>
+            <td class="p-3 font-mono text-indigo-400 font-bold">${t.rr} R</td>
+            <td class="p-3 font-mono font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t.pnl >= 0 ? '+' : ''}$${t.pnl.toLocaleString('en-US', {minimumFractionDigits:2})}</td>
+            <td class="p-3 text-right">
+              <button onclick="event.stopPropagation(); openTradeDetailModal('${t.id}')" class="text-xs text-brand-400 hover:text-white px-2 py-1 bg-brand-500/10 rounded border border-brand-500/20">View</button>
+            </td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+
+    // RENDER EQUITY CURVE CHART
+    function renderEquityChart() {
+      const ctx = document.getElementById('equityCurveChart');
+      if (!ctx) return;
+
+      const currentAcc = getCurrentAccount();
+      const accountTrades = appData.trades.filter(t => t.accountId === currentAcc.id);
+
+      let labels = ['Start'];
+      let cumulative = 0;
+      let dataPoints = [chartScaleType === 'percentage' ? 0 : currentAcc.initialBalance];
+
+      accountTrades.forEach((t, i) => {
+        labels.push(`Trade ${i+1}`);
+        cumulative += parseFloat(t.pnl || 0);
+        if (chartScaleType === 'percentage') {
+          const pct = currentAcc.initialBalance > 0 ? (cumulative / currentAcc.initialBalance) * 100 : 0;
+          dataPoints.push(parseFloat(pct.toFixed(2)));
+        } else {
+          dataPoints.push(currentAcc.initialBalance + cumulative);
+        }
+      });
+
+      if (equityChartInstance) equityChartInstance.destroy();
+
+      equityChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: chartScaleType === 'percentage' ? 'Account Growth %' : 'Balance ($)',
+            data: dataPoints,
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#818cf8'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              grid: { color: '#1f2937' },
+              ticks: { color: '#9ca3af', font: { size: 10 } }
+            },
+            y: {
+              grid: { color: '#1f2937' },
+              ticks: { color: '#9ca3af', font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    function updateChartScale(type) {
+      chartScaleType = type;
+      document.getElementById('btn-scale-pct').className = type === 'percentage' ? "px-2.5 py-1 text-xs rounded-lg bg-brand-600 text-white font-medium" : "px-2.5 py-1 text-xs rounded-lg bg-dark-bg text-gray-400 hover:text-white font-medium border border-dark-border";
+      document.getElementById('btn-scale-dollar').className = type === 'currency' ? "px-2.5 py-1 text-xs rounded-lg bg-brand-600 text-white font-medium" : "px-2.5 py-1 text-xs rounded-lg bg-dark-bg text-gray-400 hover:text-white font-medium border border-dark-border";
+      renderEquityChart();
+    }
+
+    // RENDER CALENDAR HEATMAP
+    function renderHeatmap(accountTrades) {
+      const grid = document.getElementById('heatmap-grid');
+      if (!grid) return;
+
+      // Group trade PnL by date YYYY-MM-DD
+      const dailyMap = {};
+      accountTrades.forEach(t => {
+        const dateStr = t.dateTime.split('T')[0];
+        dailyMap[dateStr] = (dailyMap[dateStr] || 0) + parseFloat(t.pnl || 0);
+      });
+
+      // Render 28 days of current month matrix mockup
+      let html = '';
+      const now = new Date();
+      for (let day = 1; day <= 28; day++) {
+        const dayFormatted = day < 10 ? `0${day}` : `${day}`;
+        const mockDate = `2026-08-${dayFormatted}`;
+        const pnl = dailyMap[mockDate];
+
+        let bgClass = 'bg-dark-bg border-dark-border text-gray-600';
+        let pnlText = '';
+
+        if (pnl !== undefined) {
+          if (pnl > 0) {
+            bgClass = 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400 font-bold';
+            pnlText = `+$${pnl >= 1000 ? (pnl/1000).toFixed(1)+'k' : pnl.toFixed(0)}`;
+          } else if (pnl < 0) {
+            bgClass = 'bg-rose-500/20 border-rose-500/40 text-rose-400 font-bold';
+            pnlText = `-$${Math.abs(pnl) >= 1000 ? (Math.abs(pnl)/1000).toFixed(1)+'k' : Math.abs(pnl).toFixed(0)}`;
+          } else {
+            bgClass = 'bg-gray-800 border-gray-700 text-gray-400';
+            pnlText = '$0';
+          }
+        }
+
+        html += `
+          <div class="heatmap-day rounded-xl border p-1 flex flex-col justify-between text-center ${bgClass}" title="${mockDate}: ${pnlText || 'No Trades'}">
+            <span class="text-[9px] block text-gray-400">${day}</span>
+            <span class="text-[9px] font-mono leading-none">${pnlText}</span>
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    // RENDER ADVANCED STATS & ANALYTICS
+    function renderAnalytics() {
+      const currentAcc = getCurrentAccount();
+      const accountTrades = appData.trades.filter(t => t.accountId === currentAcc.id);
+
+      // Strategy/Model Performance Matrix
+      const matrixMap = {};
+      accountTrades.forEach(t => {
+        const key = t.strategy || 'General Setup';
+        if (!matrixMap[key]) matrixMap[key] = { count: 0, wins: 0, pnl: 0, totalRR: 0 };
+        matrixMap[key].count++;
+        if (t.result === 'win') matrixMap[key].wins++;
+        matrixMap[key].pnl += parseFloat(t.pnl || 0);
+        matrixMap[key].totalRR += parseFloat(t.rr || 0);
+      });
+
+      const matrixBody = document.getElementById('matrix-table-body');
+      if (matrixBody) {
+        let html = '';
+        if (Object.keys(matrixMap).length === 0) {
+          html = `<tr><td colspan="6" class="p-4 text-center text-gray-500">No strategy metrics recorded yet.</td></tr>`;
+        } else {
+          for (let strat in matrixMap) {
+            const m = matrixMap[strat];
+            const winrate = ((m.wins / m.count) * 100).toFixed(1);
+            const avgRR = (m.totalRR / m.count).toFixed(2);
+            const expectancy = (m.pnl / m.count).toFixed(2);
+
+            html += `
+              <tr class="hover:bg-dark-hover/40">
+                <td class="p-3 font-bold text-white">${strat}</td>
+                <td class="p-3 font-mono">${m.count}</td>
+                <td class="p-3 font-mono text-brand-400 font-bold">${winrate}%</td>
+                <td class="p-3 font-mono text-indigo-400">${avgRR} R</td>
+                <td class="p-3 font-mono font-bold ${m.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${m.pnl >= 0 ? '+' : ''}$${m.pnl.toLocaleString('en-US', {minimumFractionDigits:2})}</td>
+                <td class="p-3 font-mono font-bold ${expectancy >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${expectancy >= 0 ? '+' : ''}$${expectancy} / trade</td>
+              </tr>
+            `;
+          }
+        }
+        matrixBody.innerHTML = html;
+      }
+
+      // Post-Close Behaviors
+      const postBehaviors = {
+        'after TP price continue': 0,
+        'after TP price reverse': 0,
+        'after SL price continue': 0,
+        'after SL price reverse': 0
+      };
+      accountTrades.forEach(t => {
+        if (t.postBehavior && postBehaviors[t.postBehavior] !== undefined) {
+          postBehaviors[t.postBehavior]++;
+        }
+      });
+
+      const postCloseList = document.getElementById('post-close-behavior-list');
+      if (postCloseList) {
+        let pbHtml = '';
+        const total = accountTrades.length || 1;
+        for (let b in postBehaviors) {
+          const count = postBehaviors[b];
+          const pct = ((count / total) * 100).toFixed(0);
+          pbHtml += `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-gray-300 capitalize">${b}</span>
+                <span class="font-mono text-brand-400">${count} (${pct}%)</span>
+              </div>
+              <div class="w-full bg-dark-bg rounded-full h-2 overflow-hidden border border-dark-border">
+                <div class="bg-indigo-500 h-full" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }
+        postCloseList.innerHTML = pbHtml;
+      }
+
+      // Outliers
+      let best = null, worst = null;
+      accountTrades.forEach(t => {
+        if (!best || t.pnl > best.pnl) best = t;
+        if (!worst || t.pnl < worst.pnl) worst = t;
+      });
+
+      if (best) {
+        document.getElementById('outlier-best-pair').innerText = `${best.pair} (${best.position.toUpperCase()})`;
+        document.getElementById('outlier-best-pnl').innerText = `+$${best.pnl.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+      }
+      if (worst) {
+        document.getElementById('outlier-worst-pair').innerText = `${worst.pair} (${worst.position.toUpperCase()})`;
+        document.getElementById('outlier-worst-pnl').innerText = `-$${Math.abs(worst.pnl).toLocaleString('en-US', {minimumFractionDigits:2})}`;
+      }
+
+      renderAnalyticsFullTable(accountTrades);
+      renderAnalyticsCharts();
+    }
+
+    // ANALYTICS CHARTS (Killzones & Days of Week)
+    function renderAnalyticsCharts() {
+      const currentAcc = getCurrentAccount();
+      const accountTrades = appData.trades.filter(t => t.accountId === currentAcc.id);
+
+      // Killzone P&L
+      const kzPnl = { 'ny_am': 0, 'london_open': 0, 'ny_pm': 0, 'asian': 0, 'london_close': 0, 'other': 0 };
+      accountTrades.forEach(t => {
+        const kz = t.killzone || 'other';
+        kzPnl[kz] = (kzPnl[kz] || 0) + parseFloat(t.pnl || 0);
+      });
+
+      const kzCtx = document.getElementById('killzoneChart');
+      if (kzCtx) {
+        if (killzoneChartInstance) killzoneChartInstance.destroy();
+        killzoneChartInstance = new Chart(kzCtx, {
+          type: 'bar',
+          data: {
+            labels: ['NY AM', 'London Open', 'NY PM', 'Asian', 'London Close', 'Other'],
+            datasets: [{
+              label: 'P&L ($)',
+              data: [kzPnl['ny_am'], kzPnl['london_open'], kzPnl['ny_pm'], kzPnl['asian'], kzPnl['london_close'], kzPnl['other']],
+              backgroundColor: ['#6366f1', '#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#6b7280'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: '#1f2937' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+              y: { grid: { color: '#1f2937' }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      // Day of Week
+      const dowPnl = [0, 0, 0, 0, 0]; // Mon-Fri
+      accountTrades.forEach(t => {
+        const date = new Date(t.dateTime);
+        const day = date.getDay(); // 0 is Sun, 1 is Mon...
+        if (day >= 1 && day <= 5) {
+          dowPnl[day - 1] += parseFloat(t.pnl || 0);
+        }
+      });
+
+      const dowCtx = document.getElementById('dayOfWeekChart');
+      if (dowCtx) {
+        if (dayOfWeekChartInstance) dayOfWeekChartInstance.destroy();
+        dayOfWeekChartInstance = new Chart(dowCtx, {
+          type: 'bar',
+          data: {
+            labels: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+            datasets: [{
+              label: 'P&L ($)',
+              data: dowPnl,
+              backgroundColor: '#818cf8',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: '#1f2937' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+              y: { grid: { color: '#1f2937' }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+            }
+          }
+        });
+      }
+    }
+
+    // FULL HISTORICAL TRADES LOG
+    function renderAnalyticsFullTable(accountTrades) {
+      const tbody = document.getElementById('analytics-full-trades-body');
+      if (!tbody) return;
+
+      if (accountTrades.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-gray-500">No trades recorded yet.</td></tr>`;
+        return;
+      }
+
+      let html = '';
+      [...accountTrades].reverse().forEach(t => {
+        const acc = appData.accounts.find(a => a.id === t.accountId);
+        const isWin = t.result === 'win';
+        const isLoss = t.result === 'loss';
+        const badgeClass = isWin ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : (isLoss ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' : 'bg-gray-500/20 text-gray-300 border-gray-500/30');
+
+        html += `
+          <tr class="hover:bg-dark-hover/50 cursor-pointer transition-colors" onclick="openTradeDetailModal('${t.id}')">
+            <td class="p-3 text-gray-400 text-[11px]">${acc ? acc.name : 'Main'}</td>
+            <td class="p-3 font-mono text-gray-300 text-[11px]">${t.dateTime.replace('T', ' ')}<br><span class="text-gray-500">${t.entryTime || ''} - ${t.exitTime || ''}</span></td>
+            <td class="p-3 font-bold text-white uppercase">${t.pair} (${t.timeframe || '5m'})</td>
+            <td class="p-3 uppercase text-xs font-semibold ${t.position === 'long' ? 'text-emerald-400' : 'text-rose-400'}">${t.position}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeClass}">${t.result.toUpperCase()}</span></td>
+            <td class="p-3 font-mono text-indigo-400 font-bold">${t.rr} R</td>
+            <td class="p-3 font-mono font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t.pnl >= 0 ? '+' : ''}$${t.pnl.toLocaleString('en-US', {minimumFractionDigits:2})}</td>
+            <td class="p-3 text-xs text-gray-300">${t.postBehavior || '-'}</td>
+            <td class="p-3 text-right">
+              <button onclick="event.stopPropagation(); openTradeDetailModal('${t.id}')" class="text-xs text-brand-400 hover:text-white px-2 py-1 bg-brand-500/10 rounded border border-brand-500/20">View / Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+
+    function filterAnalyticsTrades() {
+      const q = document.getElementById('analytics-search-input').value.toLowerCase();
+      const currentAcc = getCurrentAccount();
+      const filtered = appData.trades.filter(t => t.accountId === currentAcc.id && (
+        t.pair.toLowerCase().includes(q) ||
+        (t.strategy && t.strategy.toLowerCase().includes(q)) ||
+        (t.model && t.model.toLowerCase().includes(q)) ||
+        (t.postBehavior && t.postBehavior.toLowerCase().includes(q))
+      ));
+      renderAnalyticsFullTable(filtered);
+    }
+
+    // CALCULATE RISK:REWARD AUTOMATICALLY IN FORM
+    function calculateRiskReward() {
+      const entry = parseFloat(document.getElementById('tf-entry').value);
+      const sl = parseFloat(document.getElementById('tf-sl').value);
+      const tp = parseFloat(document.getElementById('tf-tp').value);
+      const pos = document.getElementById('tf-position').value;
+
+      if (!entry || !sl || !tp) {
+        document.getElementById('calc-rr').innerText = '0.0 R';
+        return;
+      }
+
+      let risk = Math.abs(entry - sl);
+      let reward = Math.abs(tp - entry);
+
+      if (risk > 0) {
+        const rr = (reward / risk).toFixed(1);
+        document.getElementById('calc-rr').innerText = `${rr} R`;
+      } else {
+        document.getElementById('calc-rr').innerText = '0.0 R';
+      }
+    }
+
+    // POPULATE DROPDOWNS FOR TRADES
+    function populateDropdownsForTrades() {
+      const stratSelect = document.getElementById('tf-strategy');
+      const modelSelect = document.getElementById('tf-model');
+
+      if (stratSelect) {
+        stratSelect.innerHTML = appData.models.map(m => `<option value="${m.name}">${m.name}</option>`).join('') + `<option value="General Setup">General Setup</option>`;
+      }
+
+      if (modelSelect) {
+        modelSelect.innerHTML = appData.strategies.map(s => `<option value="${s.name}">${s.name}</option>`).join('') + `<option value="Standard Confluence">Standard Confluence</option>`;
+      }
+    }
+
+    // HANDLE TRADE FORM SUBMISSION
+    function handleTradeSubmit(e) {
+      e.preventDefault();
+
+      const accId = document.getElementById('tf-account').value;
+      const pair = document.getElementById('tf-pair').value.toUpperCase();
+      const position = document.getElementById('tf-position').value;
+      const entryTime = document.getElementById('tf-entry-time').value;
+      const exitTime = document.getElementById('tf-exit-time').value;
+      const timeframe = document.getElementById('tf-timeframe').value;
+      const lot = parseFloat(document.getElementById('tf-lot').value);
+      const entry = parseFloat(document.getElementById('tf-entry').value);
+      const sl = parseFloat(document.getElementById('tf-sl').value);
+      const tp = parseFloat(document.getElementById('tf-tp').value);
+      const exit = parseFloat(document.getElementById('tf-exit').value);
+      const result = document.getElementById('tf-result').value;
+      const pnl = parseFloat(document.getElementById('tf-pnl').value);
+
+      const strategy = document.getElementById('tf-strategy').value;
+      const model = document.getElementById('tf-model').value;
+      const killzone = document.getElementById('tf-killzone').value;
+      const confidence = parseInt(document.getElementById('tf-confidence').value);
+      const postBehaviorSelect = document.getElementById('tf-post-behavior-select').value;
+      const remarks = document.getElementById('tf-remarks').value;
+      const tvUrl = document.getElementById('tf-tv-url').value;
+
+      // Calc RR
+      let risk = Math.abs(entry - sl);
+      let reward = Math.abs(tp - entry);
+      let rr = risk > 0 ? parseFloat((reward / risk).toFixed(1)) : 1.0;
+
+      const newTrade = {
+        id: 'trade-' + Date.now(),
+        accountId: accId,
+        dateTime: new Date().toISOString().slice(0, 16),
+        entryTime,
+        exitTime,
+        timeframe,
+        pair,
+        position,
+        lot,
+        entry,
+        sl,
+        tp,
+        exit,
+        result,
+        pnl,
+        rr,
+        strategy,
+        model,
+        killzone,
+        confidence,
+        postBehavior: postBehaviorSelect,
+        remarks,
+        tvUrl
+      };
+
+      // Adjust Account Balance
+      const targetAcc = appData.accounts.find(a => a.id === accId);
+      if (targetAcc) {
+        targetAcc.balance += pnl;
+      }
+
+      appData.trades.push(newTrade);
+      saveState();
+
+      resetTradeForm();
+      navigateTo('page-dashboard');
+    }
+
+    function resetTradeForm() {
+      document.getElementById('trade-form').reset();
+      document.getElementById('calc-rr').innerText = '0.0 R';
+      document.getElementById('confidence-val').innerText = '8 / 10';
+    }
+
+    // RENDER MODELS & STRATEGIES
+    function renderModelsAndStrategies() {
+      const mContainer = document.getElementById('models-container');
+      const sContainer = document.getElementById('strategies-container');
+
+      if (mContainer) {
+        document.getElementById('model-count-badge').innerText = `${appData.models.length} Active`;
+        mContainer.innerHTML = appData.models.map(m => `
+          <div class="bg-dark-card border border-dark-border p-4 rounded-2xl shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-dark-border pb-2">
+              <h4 class="font-bold text-base text-white">${m.name}</h4>
+              <button onclick="deleteModel('${m.id}')" class="text-xs text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i> Delete</button>
+            </div>
+            <p class="text-xs text-gray-300 leading-relaxed">${m.desc}</p>
+            <div class="space-y-1">
+              <span class="text-[10px] font-bold text-brand-400 uppercase tracking-wider block">Entry Rules Checklist:</span>
+              <ul class="list-disc list-inside text-xs text-gray-400 space-y-0.5">
+                ${m.rules ? m.rules.map(r => `<li>${r}</li>`).join('') : '<li>Follow high time frame trend</li>'}
+              </ul>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (sContainer) {
+        document.getElementById('strategy-count-badge').innerText = `${appData.strategies.length} Active`;
+        sContainer.innerHTML = appData.strategies.map(s => `
+          <div class="bg-dark-card border border-dark-border p-4 rounded-2xl shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-dark-border pb-2">
+              <h4 class="font-bold text-base text-white">${s.name}</h4>
+              <button onclick="deleteStrategy('${s.id}')" class="text-xs text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i> Delete</button>
+            </div>
+            <p class="text-xs text-gray-300 leading-relaxed">${s.desc}</p>
+            <div class="space-y-1">
+              <span class="text-[10px] font-bold text-indigo-400 uppercase tracking-wider block">Confluence Rules:</span>
+              <ul class="list-disc list-inside text-xs text-gray-400 space-y-0.5">
+                ${s.rules ? s.rules.map(r => `<li>${r}</li>`).join('') : '<li>Clean liquidity pool</li>'}
+              </ul>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openModelModal(type) {
+      document.getElementById('modal-model-type').value = type;
+      document.getElementById('modal-model-title').innerText = type === 'model' ? 'Add Setup Model' : 'Add Playbook Strategy';
+      document.getElementById('modal-add-model').classList.remove('hidden');
+    }
+
+    function handleModelSubmit(e) {
+      e.preventDefault();
+      const type = document.getElementById('modal-model-type').value;
+      const name = document.getElementById('modal-model-name').value;
+      const desc = document.getElementById('modal-model-desc').value;
+      const rulesRaw = document.getElementById('modal-model-rules').value;
+      const rules = rulesRaw.split('\n').filter(r => r.trim() !== '');
+
+      const newItem = {
+        id: (type === 'model' ? 'm-' : 's-') + Date.now(),
+        name,
+        type,
+        desc,
+        rules
+      };
+
+      if (type === 'model') appData.models.push(newItem);
+      else appData.strategies.push(newItem);
+
+      saveState();
+      populateDropdownsForTrades();
+      closeModal('modal-add-model');
+    }
+
+    function deleteModel(id) {
+      appData.models = appData.models.filter(m => m.id !== id);
+      saveState();
+      populateDropdownsForTrades();
+    }
+
+    function deleteStrategy(id) {
+      appData.strategies = appData.strategies.filter(s => s.id !== id);
+      saveState();
+      populateDropdownsForTrades();
+    }
+
+    // ================= GEMINI AI CO-PILOT INTEGRATION =================
+    async function sendAiMessage() {
+      const inputEl = document.getElementById('ai-input');
+      const chatWindow = document.getElementById('ai-chat-window');
+      const userMsg = inputEl.value.trim();
+
+      if (!userMsg) return;
+
+      // Append User Bubble
+      chatWindow.innerHTML += `
+        <div class="flex gap-3 justify-end">
+          <div class="bg-brand-600 border border-brand-500 p-3.5 rounded-2xl max-w-xl text-white leading-relaxed">
+            ${userMsg}
+          </div>
+          <div class="w-8 h-8 rounded-xl bg-brand-500 flex items-center justify-center shrink-0 font-bold text-xs">
+            YOU
+          </div>
+        </div>
+      `;
+
+      inputEl.value = '';
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+
+      // Loading Indicator
+      const loadingId = 'ai-loading-' + Date.now();
+      chatWindow.innerHTML += `
+        <div id="${loadingId}" class="flex gap-3">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center shrink-0 text-indigo-300 font-bold">
+            AI
+          </div>
+          <div class="bg-dark-bg border border-dark-border p-3.5 rounded-2xl max-w-xl text-gray-400 italic flex items-center gap-2">
+            <i class="fa-solid fa-spinner animate-spin text-indigo-400"></i>
+            <span>Analyzing journal executions and post-close stats via Gemini AI...</span>
+          </div>
+        </div>
+      `;
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+
+      // Check Network Connectivity First
+      if (!navigator.onLine) {
+        document.getElementById(loadingId).remove();
+        chatWindow.innerHTML += `
+          <div class="flex gap-3">
+            <div class="w-8 h-8 rounded-xl bg-amber-600/30 border border-amber-500/50 flex items-center justify-center shrink-0 text-amber-300 font-bold">
+              AI
+            </div>
+            <div class="bg-amber-500/10 border border-amber-500/30 p-3.5 rounded-2xl max-w-xl text-amber-200">
+              ⚠️ Network Connection Offline. Please connect to the internet to get live responses from the Gemini AI Co-Pilot.
+            </div>
+          </div>
+        `;
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+        return;
+      }
+
+      // Build Comprehensive Context Payload for Gemini
+      const currentAcc = getCurrentAccount();
+      const accountTrades = appData.trades.filter(t => t.accountId === currentAcc.id);
+      
+      let totalPnl = 0, wins = 0, losses = 0, totalRR = 0;
+      accountTrades.forEach(t => {
+        totalPnl += parseFloat(t.pnl || 0);
+        totalRR += parseFloat(t.rr || 0);
+        if (t.result === 'win') wins++;
+        if (t.result === 'loss') losses++;
+      });
+
+      const winRate = accountTrades.length > 0 ? ((wins / accountTrades.length) * 100).toFixed(1) : 0;
+
+      const systemPrompt = `You are BJ Journal AI Co-Pilot, an elite institutional trading performance mentor powered by Gemini AI.
+You have complete real-time access to the trader's logged performance data:
+- Account Name: ${currentAcc.name}
+- Current Balance: ${currentAcc.currency}${currentAcc.balance.toLocaleString()}
+- Total Trades Logged: ${accountTrades.length}
+- Win Rate: ${winRate}% (${wins} Wins, ${losses} Losses)
+- Net P&L: ${currentAcc.currency}${totalPnl.toLocaleString()}
+- Total R:R Delivered: ${totalRR.toFixed(1)} R
+- Setup Models Logged: ${JSON.stringify(appData.models.map(m => m.name))}
+- Playbook Strategies Logged: ${JSON.stringify(appData.strategies.map(s => s.name))}
+- Recent Trades History Summary: ${JSON.stringify(accountTrades.slice(-5).map(t => ({ pair: t.pair, pos: t.position, result: t.result, pnl: t.pnl, strategy: t.strategy, postBehavior: t.postBehavior })))}
+
+Instruction: Answer the user's question with precise trading advice, actionable statistical insights, risk management guidance, and encouragement. Format key headers with bolding or bullet points where helpful.`;
+
+      const apiKey = ""; // API key populated at runtime by host environment
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userMsg }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      try {
+        // Fetch with simple exponential backoff
+        let response = null;
+        let delay = 1000;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (response.ok) break;
+          } catch (err) {
+            if (attempt === 2) throw err;
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+          }
+        }
+
+        document.getElementById(loadingId).remove();
+
+        if (response && response.ok) {
+          const result = await response.json();
+          const candidate = result.candidates?.[0];
+          const aiText = candidate?.content?.parts?.[0]?.text || "No response received from Gemini AI.";
+
+          // Simple Markdown formatting for display
+          const formattedText = aiText
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>');
+
+          chatWindow.innerHTML += `
+            <div class="flex gap-3">
+              <div class="w-8 h-8 rounded-xl bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center shrink-0 text-indigo-300 font-bold">
+                AI
+              </div>
+              <div class="bg-dark-bg border border-dark-border p-3.5 rounded-2xl max-w-xl text-gray-200 leading-relaxed space-y-2">
+                ${formattedText}
+              </div>
+            </div>
+          `;
+        } else {
+          chatWindow.innerHTML += `
+            <div class="flex gap-3">
+              <div class="w-8 h-8 rounded-xl bg-rose-600/30 border border-rose-500/50 flex items-center justify-center shrink-0 text-rose-300 font-bold">
+                AI
+              </div>
+              <div class="bg-rose-500/10 border border-rose-500/30 p-3.5 rounded-2xl max-w-xl text-rose-200">
+                Unable to contact Gemini AI service. Please verify your internet connection.
+              </div>
+            </div>
+          `;
+        }
+      } catch (error) {
+        if (document.getElementById(loadingId)) document.getElementById(loadingId).remove();
+        chatWindow.innerHTML += `
+          <div class="flex gap-3">
+            <div class="w-8 h-8 rounded-xl bg-rose-600/30 border border-rose-500/50 flex items-center justify-center shrink-0 text-rose-300 font-bold">
+              AI
+            </div>
+            <div class="bg-rose-500/10 border border-rose-500/30 p-3.5 rounded-2xl max-w-xl text-rose-200">
+              Error connecting to Gemini AI: ${error.message}. Ensure network connectivity is available.
+            </div>
+          </div>
+        `;
+      }
+
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function useAiPrompt(promptText) {
+      document.getElementById('ai-input').value = promptText;
+      sendAiMessage();
+    }
+
+    // ================= NOTES & REMINDERS HUB =================
+    function switchNotesTab(tab) {
+      const notesBtn = document.getElementById('tab-btn-notes');
+      const remBtn = document.getElementById('tab-btn-reminders');
+      const notesContent = document.getElementById('notes-tab-content');
+      const remContent = document.getElementById('reminders-tab-content');
+
+      if (tab === 'notes') {
+        notesBtn.className = "pb-2.5 font-bold border-b-2 border-brand-500 text-brand-400 flex items-center gap-2";
+        remBtn.className = "pb-2.5 font-medium text-gray-400 hover:text-white flex items-center gap-2";
+        notesContent.classList.remove('hidden');
+        remContent.classList.add('hidden');
+      } else {
+        remBtn.className = "pb-2.5 font-bold border-b-2 border-amber-500 text-amber-400 flex items-center gap-2";
+        notesBtn.className = "pb-2.5 font-medium text-gray-400 hover:text-white flex items-center gap-2";
+        remContent.classList.remove('hidden');
+        notesContent.classList.add('hidden');
+      }
+    }
+
+    function renderNotesAndReminders() {
+      // Render Notes Grid
+      const nGrid = document.getElementById('notes-grid');
+      document.getElementById('notes-tab-count').innerText = appData.notes.length;
+
+      if (nGrid) {
+        if (appData.notes.length === 0) {
+          nGrid.innerHTML = `<div class="col-span-full p-6 text-center text-gray-500 bg-dark-card border border-dark-border rounded-2xl">No trading notes logged yet.</div>`;
+        } else {
+          nGrid.innerHTML = appData.notes.map(n => `
+            <div class="bg-dark-card border border-dark-border p-4 rounded-2xl shadow-sm space-y-3">
+              <div class="flex items-center justify-between border-b border-dark-border pb-2">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-brand-500/10 text-brand-400 border border-brand-500/20">${n.cat}</span>
+                <button onclick="deleteNote('${n.id}')" class="text-xs text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+              </div>
+              <h4 class="font-bold text-sm text-white">${n.title}</h4>
+              <p class="text-xs text-gray-300 leading-relaxed">${n.content}</p>
+              <div class="text-[10px] text-gray-500 font-mono text-right">${n.date}</div>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Render Reminders List
+      const rList = document.getElementById('reminders-list');
+      const rDropdownList = document.getElementById('notification-list');
+      document.getElementById('reminders-tab-count').innerText = appData.reminders.length;
+
+      if (rList) {
+        if (appData.reminders.length === 0) {
+          rList.innerHTML = `<div class="p-4 text-center text-gray-500">No market reminders scheduled.</div>`;
+        } else {
+          rList.innerHTML = appData.reminders.map(r => `
+            <div class="p-3.5 bg-dark-bg border border-dark-border rounded-xl flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg ${r.status === 'arrived' ? 'bg-amber-500/20 text-amber-400' : 'bg-brand-500/20 text-brand-400'} flex items-center justify-center font-bold text-xs">
+                  <i class="fa-solid fa-bell"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-xs text-white">${r.title}</h4>
+                  <p class="text-[11px] text-gray-400 mt-0.5">${r.note || 'No notes'}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-mono font-bold text-amber-400">${r.date} ${r.time}</div>
+                <button onclick="deleteReminder('${r.id}')" class="text-[10px] text-rose-400 hover:underline mt-1">Remove</button>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      if (rDropdownList) {
+        if (appData.reminders.length === 0) {
+          rDropdownList.innerHTML = `<div class="text-center text-gray-500 py-2">No active notifications</div>`;
+        } else {
+          rDropdownList.innerHTML = appData.reminders.map(r => `
+            <div class="p-2 bg-dark-bg rounded border border-dark-border">
+              <div class="font-semibold text-white">${r.title}</div>
+              <div class="text-[10px] text-amber-400 font-mono">${r.date} at ${r.time}</div>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    // REMINDER SCHEDULER & REALTIME ALERT CHECKER
+    function startReminderChecker() {
+      setInterval(() => {
+        const now = new Date();
+        const currentDate = now.toISOString().split('T')[0];
+        const currentTime = now.toTimeString().slice(0, 5);
+
+        let arrivedCount = 0;
+        let lastArrivedText = '';
+
+        appData.reminders.forEach(r => {
+          if (r.date <= currentDate && r.time <= currentTime) {
+            r.status = 'arrived';
+            arrivedCount++;
+            lastArrivedText = `${r.title} (${r.time})`;
+          }
+        });
+
+        const banner = document.getElementById('dashboard-reminders-banner');
+        const badge = document.getElementById('notification-badge');
+
+        if (arrivedCount > 0) {
+          if (banner) {
+            banner.classList.remove('hidden');
+            document.getElementById('dashboard-reminder-count').innerText = arrivedCount;
+            document.getElementById('dashboard-reminder-text').innerText = `Alert triggered: ${lastArrivedText}`;
+          }
+          if (badge) badge.classList.remove('hidden');
+        } else {
+          if (banner) banner.classList.add('hidden');
+          if (badge) badge.classList.add('hidden');
+        }
+      }, 5000);
+    }
+
+    function toggleNotificationDropdown() {
+      document.getElementById('notification-dropdown').classList.toggle('hidden');
+    }
+
+    function openAddNoteModal() {
+      document.getElementById('modal-add-note').classList.remove('hidden');
+    }
+
+    function openAddReminderModal() {
+      document.getElementById('modal-add-reminder').classList.remove('hidden');
+    }
+
+    function handleNoteSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('modal-note-title').value;
+      const cat = document.getElementById('modal-note-cat').value;
+      const content = document.getElementById('modal-note-content').value;
+
+      appData.notes.push({
+        id: 'n-' + Date.now(),
+        title,
+        cat,
+        content,
+        date: new Date().toISOString().split('T')[0]
+      });
+
+      saveState();
+      closeModal('modal-add-note');
+    }
+
+    function handleReminderSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('modal-rem-title').value;
+      const date = document.getElementById('modal-rem-date').value;
+      const time = document.getElementById('modal-rem-time').value;
+      const note = document.getElementById('modal-rem-note').value;
+
+      appData.reminders.push({
+        id: 'r-' + Date.now(),
+        title,
+        date,
+        time,
+        note,
+        status: 'pending'
+      });
+
+      saveState();
+      closeModal('modal-add-reminder');
+    }
+
+    function deleteNote(id) {
+      appData.notes = appData.notes.filter(n => n.id !== id);
+      saveState();
+    }
+
+    function deleteReminder(id) {
+      appData.reminders = appData.reminders.filter(r => r.id !== id);
+      saveState();
+    }
+
+    // ================= TRADE DETAIL MODAL =================
+    let currentDetailTradeId = null;
+
+    function openTradeDetailModal(tradeId) {
+      const trade = appData.trades.find(t => t.id === tradeId);
+      if (!trade) return;
+
+      currentDetailTradeId = tradeId;
+
+      const isWin = trade.result === 'win';
+      const isLoss = trade.result === 'loss';
+      const badgeClass = isWin ? 'bg-emerald-500 text-black font-bold' : (isLoss ? 'bg-rose-500 text-white font-bold' : 'bg-gray-500 text-white font-bold');
+
+      document.getElementById('td-modal-result-badge').className = `px-2.5 py-1 rounded text-xs uppercase ${badgeClass}`;
+      document.getElementById('td-modal-result-badge').innerText = trade.result;
+
+      document.getElementById('td-modal-title').innerText = `${trade.pair} - ${trade.position.toUpperCase()}`;
+      document.getElementById('td-modal-date').innerText = trade.dateTime.replace('T', ' ');
+
+      document.getElementById('td-modal-pnl').innerText = `${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+      document.getElementById('td-modal-pnl').className = `text-lg font-bold font-mono ${trade.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('td-modal-rr').innerText = `1:${trade.rr} R`;
+      document.getElementById('td-modal-tf').innerText = `${trade.timeframe || '5m'} | ${trade.killzone || 'NY AM'}`;
+      document.getElementById('td-modal-strategy').innerText = `${trade.strategy || 'General'} / ${trade.model || 'Standard'}`;
+
+      document.getElementById('td-modal-lot').innerText = trade.lot;
+      document.getElementById('td-modal-entry').innerText = trade.entry;
+      document.getElementById('td-modal-sl').innerText = trade.sl;
+      document.getElementById('td-modal-tp').innerText = trade.tp;
+      document.getElementById('td-modal-exit').innerText = trade.exit;
+
+      document.getElementById('td-modal-post-behavior').innerText = trade.postBehavior || 'No behavior logged';
+      document.getElementById('td-modal-remarks').innerText = `"${trade.remarks || 'No remarks provided.'}"`;
+
+      const chartPreview = document.getElementById('td-modal-chart-preview');
+      if (trade.tvUrl && trade.tvUrl.startsWith('http')) {
+        chartPreview.innerHTML = `
+          <div class="space-y-2">
+            <a href="${trade.tvUrl}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-lg">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Open TradingView Chart Screenshot
+            </a>
+            <p class="text-[10px] text-gray-400">${trade.tvUrl}</p>
+          </div>
+        `;
+      } else {
+        chartPreview.innerHTML = `No TradingView chart screenshot link provided for this execution.`;
+      }
+
+      document.getElementById('td-modal-delete-btn').onclick = () => deleteTrade(trade.id);
+      document.getElementById('modal-trade-detail').classList.remove('hidden');
+    }
+
+    function deleteTrade(id) {
+      appData.trades = appData.trades.filter(t => t.id !== id);
+      saveState();
+      closeModal('modal-trade-detail');
+    }
+
+    function openAddTradeModal() {
+      navigateTo('page-add-trade');
+    }
+
+    function openAddAccountModal() {
+      document.getElementById('modal-add-account').classList.remove('hidden');
+    }
+
+    function handleAddAccountSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('modal-acc-name').value;
+      const balance = parseFloat(document.getElementById('modal-acc-balance').value);
+      const currency = document.getElementById('modal-acc-curr').value;
+
+      const newAcc = {
+        id: 'acc-' + Date.now(),
+        name,
+        balance,
+        initialBalance: balance,
+        currency
+      };
+
+      appData.accounts.push(newAcc);
+      appData.currentAccountId = newAcc.id;
+      saveState();
+
+      closeModal('modal-add-account');
+    }
+
+    // ================= SETTINGS & PREFERENCES =================
+    function renderSettingsAccountList() {
+      const container = document.getElementById('settings-accounts-list');
+      if (!container) return;
+
+      container.innerHTML = appData.accounts.map(a => `
+        <div class="p-3 bg-dark-bg border border-dark-border rounded-xl flex items-center justify-between">
+          <div>
+            <h4 class="font-bold text-xs text-white">${a.name} ${a.id === appData.currentAccountId ? '<span class="text-[10px] bg-brand-500/20 text-brand-400 px-1.5 py-0.2 rounded border border-brand-500/30 ml-2">Active</span>' : ''}</h4>
+            <p class="text-[11px] font-mono text-emerald-400 mt-0.5">${a.currency}${a.balance.toLocaleString('en-US', {minimumFractionDigits:2})}</p>
+          </div>
+          ${appData.accounts.length > 1 ? `<button onclick="deleteAccount('${a.id}')" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 bg-rose-500/10 rounded border border-rose-500/20">Remove</button>` : ''}
+        </div>
+      `).join('');
+
+      const themeSel = document.getElementById('settings-theme-select');
+      if (themeSel) themeSel.value = appData.settings.theme || 'dark';
+
+      const langSel = document.getElementById('settings-lang-select');
+      if (langSel) langSel.value = appData.settings.lang || 'en';
+    }
+
+    function deleteAccount(id) {
+      if (appData.accounts.length <= 1) return;
+      appData.accounts = appData.accounts.filter(a => a.id !== id);
+      if (appData.currentAccountId === id) {
+        appData.currentAccountId = appData.accounts[0].id;
+      }
+      saveState();
+    }
+
+    function quickToggleTheme() {
+      const current = appData.settings.theme || 'dark';
+      const next = current === 'dark' ? 'oled' : (current === 'oled' ? 'light' : 'dark');
+      setThemeMode(next);
+    }
+
+    function setThemeMode(mode) {
+      appData.settings.theme = mode;
+      applyTheme(mode);
+      saveState();
+    }
+
+    function applyTheme(mode) {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-toggle-icon');
+
+      html.classList.remove('dark', 'light', 'oled');
+      document.body.classList.remove('oled-theme');
+
+      if (mode === 'light') {
+        html.classList.add('light');
+        if (icon) icon.className = "fa-solid fa-sun text-amber-400 text-sm";
+      } else if (mode === 'oled') {
+        html.classList.add('oled', 'dark');
+        document.body.classList.add('oled-theme');
+        if (icon) icon.className = "fa-solid fa-circle text-gray-400 text-sm";
+      } else {
+        html.classList.add('dark');
+        if (icon) icon.className = "fa-solid fa-moon text-indigo-400 text-sm";
+      }
+    }
+
+    // MULTI-LANGUAGE TRANSLATION DICTIONARY
+    const TRANSLATIONS = {
+      en: {
+        accountLabel: "Account:",
+        addTradeBtn: "+ Trade",
+        navDashboard: "Dashboard",
+        navLog: "Log Executions",
+        navAnalytics: "Analytics & Edge",
+        navModels: "Models & Strategies",
+        navAi: "AI Co-Pilot",
+        navNotes: "Notes & Reminders",
+        navSettings: "Settings",
+        currentAccount: "CURRENT ACCOUNT",
+        kpiBalance: "Account Balance",
+        kpiPnl: "Net Profit / Loss",
+        kpiTrades: "Total Executions",
+        kpiWinrate: "Win Rate",
+        kpiStreak: "Streak Status"
+      },
+      am: {
+        accountLabel: "አካውንት:",
+        addTradeBtn: "+ ንግድ መዝግብ",
+        navDashboard: "ዳሽቦርድ",
+        navLog: "ንግድ መዝግብ",
+        navAnalytics: "ትንታኔዎች",
+        navModels: "ሞዴሎች እና ስትራቴጂዎች",
+        navAi: "AI ረዳት",
+        navNotes: "ማስታወሻዎች",
+        navSettings: "ቅንብሮች",
+        currentAccount: "የአሁኑ አካውንት",
+        kpiBalance: "የአካውንት ቀሪ ሂሳብ",
+        kpiPnl: "የተጣራ ትርፍ / ኪሳራ",
+        kpiTrades: "ጠቅላላ ንግዶች",
+        kpiWinrate: "የማሸነፍ መጠን",
+        kpiStreak: "ተከታታይ ውጤት"
+      },
+      es: {
+        accountLabel: "Cuenta:",
+        addTradeBtn: "+ Registrar",
+        navDashboard: "Panel Principal",
+        navLog: "Registrar Operaciones",
+        navAnalytics: "Análisis y Ventaja",
+        navModels: "Modelos y Estrategias",
+        navAi: "Co-Piloto IA",
+        navNotes: "Notas y Recordatorios",
+        navSettings: "Configuración",
+        currentAccount: "CUENTA ACTUAL",
+        kpiBalance: "Balance de Cuenta",
+        kpiPnl: "Beneficio / Pérdida",
+        kpiTrades: "Operaciones Totales",
+        kpiWinrate: "Tasa de Acierto",
+        kpiStreak: "Racha Actual"
+      }
+    };
+
+    function changeLanguage(lang) {
+      appData.settings.lang = lang;
+      const dict = TRANSLATIONS[lang] || TRANSLATIONS['en'];
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.innerText = dict[key];
+      });
+
+      const headerSel = document.getElementById('header-lang-select');
+      const settingsSel = document.getElementById('settings-lang-select');
+      if (headerSel) headerSel.value = lang;
+      if (settingsSel) settingsSel.value = lang;
+
+      saveState();
+    }
+
+    // BACKUP & RESTORE DATA
+    function exportJournalData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `BJ_Journal_Pro_Backup_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    function importJournalData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.accounts && imported.trades) {
+            appData = imported;
+            saveState();
+          }
+        } catch (err) {
+          // Silent fallback
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllDataToDefault() {
+      appData = DEFAULT_DATA;
+      saveState();
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
